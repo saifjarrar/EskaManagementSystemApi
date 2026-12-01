@@ -36,4 +36,12 @@ public class User
     public bool IsAdmin { get; set; }
 
     public bool SystemUser { get; set; }
+
+    public int CompanyId { get; set; }
+
+    public Company Company { get; set; } = null!;
+
+    public ICollection<UserGroup> UserGroups { get; set; }
+    = new List<UserGroup>();
+
 }

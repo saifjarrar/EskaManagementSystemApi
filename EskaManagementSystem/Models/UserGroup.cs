@@ -13,6 +13,12 @@ public class UserGroup
     [Required]
     public int UserId { get; set; }
 
+    [ForeignKey(nameof(UserId))]
+    public User User { get; set; } = null!;
+
     [Required]
     public int GroupId { get; set; }
+
+    [ForeignKey(nameof(GroupId))]
+    public Group Group { get; set; } = null!;
 }
