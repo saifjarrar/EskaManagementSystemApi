@@ -1,4 +1,5 @@
 ﻿
+using EskaManagementSystem.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace EskaManagementSystem.Data;
@@ -8,5 +9,50 @@ public class AppDBContext : DbContext
     public AppDBContext(DbContextOptions<AppDBContext> options)
         : base(options)
     {
+    }
+
+    public DbSet<Company> Companies { get; set; }
+    public DbSet<User> Users { get; set; }
+    public DbSet<Group> Groups { get; set; }
+    public DbSet<UserGroup> UserGroups { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        ConfigureCompanyRelationship(modelBuilder);
+        ConfigureUserGroupRelationship(modelBuilder);
+    }
+
+    private static void ConfigureCompanyRelationship(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<User>()
+            .HasOne(user => user.Company)
+            .WithMany(company => company.Users)
+            .HasForeignKey(user => user.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureUserGroupRelationship(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<UserGroup>()
+            .HasOne(userGroup => userGroup.User)
+            .WithMany(user => user.UserGroups)
+            .HasForeignKey(userGroup => userGroup.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<UserGroup>()
+            .HasOne(userGroup => userGroup.Group)
+            .WithMany(group => group.UserGroups)
+            .HasForeignKey(userGroup => userGroup.GroupId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<UserGroup>()
+            .HasIndex(userGroup => new
+            {
+                userGroup.UserId,
+                userGroup.GroupId
+            })
+            .IsUnique();
     }
 }
