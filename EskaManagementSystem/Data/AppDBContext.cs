@@ -1,5 +1,4 @@
-﻿
-using EskaManagementSystem.Models;
+﻿using EskaManagementSystem.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace EskaManagementSystem.Data;
@@ -31,18 +30,27 @@ public class AppDBContext : DbContext
             .HasOne(user => user.Company)
             .WithMany(company => company.Users)
             .HasForeignKey(user => user.CompanyId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureUserIndexes(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<User>()
-            .HasIndex(user => new
-            {
-                user.CompanyId,
-                user.Username
-            })
+        var userEntity = modelBuilder.Entity<User>();
+
+        userEntity
+            .HasIndex(user => user.Email)
             .IsUnique();
+
+        userEntity
+            .HasIndex(user => new { user.CompanyId, user.Name })
+            .IsUnique()
+            .HasFilter("[CompanyId] IS NOT NULL");
+
+        userEntity
+            .HasIndex(user => user.Name)
+            .IsUnique()
+            .HasFilter("[CompanyId] IS NULL");
     }
 
     private static void ConfigureUserGroupRelationship(ModelBuilder modelBuilder)
