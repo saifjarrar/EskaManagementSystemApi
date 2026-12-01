@@ -36,6 +36,12 @@ public class AppDBContext : DbContext
     private static void ConfigureUserGroupRelationship(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<UserGroup>()
+            .HasKey(userGroup => new
+   {
+       userGroup.UserId,
+       userGroup.GroupId
+   });
+        modelBuilder.Entity<UserGroup>()
             .HasOne(userGroup => userGroup.User)
             .WithMany(user => user.UserGroups)
             .HasForeignKey(userGroup => userGroup.UserId)
@@ -47,12 +53,6 @@ public class AppDBContext : DbContext
             .HasForeignKey(userGroup => userGroup.GroupId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<UserGroup>()
-            .HasIndex(userGroup => new
-            {
-                userGroup.UserId,
-                userGroup.GroupId
-            })
-            .IsUnique();
+      
     }
 }
