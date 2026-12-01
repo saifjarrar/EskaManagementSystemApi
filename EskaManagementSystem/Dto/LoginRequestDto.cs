@@ -5,8 +5,9 @@ namespace EskaManagementSystem.DTOs.Auth;
 public class LoginRequestDto
 {
     [Required]
-    [StringLength(50)]
-    public string Username { get; set; } = string.Empty;
+    [EmailAddress]
+    [StringLength(254)]
+    public string Email { get; set; } = string.Empty;
 
     [Required]
     [StringLength(20)]
