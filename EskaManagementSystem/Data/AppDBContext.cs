@@ -21,6 +21,7 @@ public class AppDBContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         ConfigureCompanyRelationship(modelBuilder);
+        ConfigureUserIndexes(modelBuilder);
         ConfigureUserGroupRelationship(modelBuilder);
     }
 
@@ -33,14 +34,26 @@ public class AppDBContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
     }
 
+    private static void ConfigureUserIndexes(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<User>()
+            .HasIndex(user => new
+            {
+                user.CompanyId,
+                user.Username
+            })
+            .IsUnique();
+    }
+
     private static void ConfigureUserGroupRelationship(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<UserGroup>()
             .HasKey(userGroup => new
-   {
-       userGroup.UserId,
-       userGroup.GroupId
-   });
+            {
+                userGroup.UserId,
+                userGroup.GroupId
+            });
+
         modelBuilder.Entity<UserGroup>()
             .HasOne(userGroup => userGroup.User)
             .WithMany(user => user.UserGroups)
@@ -51,8 +64,6 @@ public class AppDBContext : DbContext
             .HasOne(userGroup => userGroup.Group)
             .WithMany(group => group.UserGroups)
             .HasForeignKey(userGroup => userGroup.GroupId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-      
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
