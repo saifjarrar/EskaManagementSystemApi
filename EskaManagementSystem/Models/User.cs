@@ -1,5 +1,4 @@
-﻿
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace EskaManagementSystem.Models;
@@ -11,20 +10,16 @@ public class User
     public int Id { get; set; }
 
     [Required]
-    [StringLength(100)]
+    [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(50)]
-    public string Username { get; set; } = string.Empty;
-
-    [Required]
     [EmailAddress]
-    [StringLength(254)]
+    [MaxLength(254)]
     public string Email { get; set; } = string.Empty;
 
-    [StringLength(20)]
-    public string PhoneNumber { get; set; } = string.Empty;
+    [MaxLength(20)]
+    public string? PhoneNumber { get; set; }
 
     [Required]
     public string PasswordHash { get; set; } = string.Empty;
@@ -37,11 +32,9 @@ public class User
 
     public bool SystemUser { get; set; }
 
-    public int CompanyId { get; set; }
+    public int? CompanyId { get; set; }
 
-    public Company Company { get; set; } = null!;
+    public Company? Company { get; set; }
 
-    public ICollection<UserGroup> UserGroups { get; set; }
-    = new List<UserGroup>();
-
+    public ICollection<UserGroup> UserGroups { get; set; } = [];
 }
