@@ -6,7 +6,7 @@ using EskaManagementSystem.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-
+using EskaManagementSystem.Entities.DTOs.Password;
 namespace EskaManagementSystem.Services;
 
 public class AuthService : IAuthService
@@ -98,5 +98,39 @@ public class AuthService : IAuthService
             TokenExpiration = DateTime.UtcNow.AddMinutes(
                 _jwtSettings.ExpirationInMinutes)
         };
+    }
+    public async Task<bool> ChangePasswordAsync(
+    ChangePasswordRequestDto request)
+    {
+        var email = request.Email.Trim();
+
+        var user = await _context.Users
+            .SingleOrDefaultAsync(user => user.Email == email);
+
+        if (user is null || !user.IsActive)
+        {
+            return false;
+        }
+
+        var verificationResult =
+            _passwordHasher.VerifyHashedPassword(
+                user,
+                user.PasswordHash,
+                request.CurrentPassword);
+
+        if (verificationResult == PasswordVerificationResult.Failed)
+        {
+            return false;
+        }
+
+        user.PasswordHash = _passwordHasher.HashPassword(
+            user,
+            request.NewPassword);
+
+        user.PasswordExpiryDate = DateTime.UtcNow.AddMonths(2);
+
+        await _context.SaveChangesAsync();
+
+        return true;
     }
 }
