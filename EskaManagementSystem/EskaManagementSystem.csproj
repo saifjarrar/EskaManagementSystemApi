@@ -27,4 +27,9 @@
     <Folder Include="Controllers\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\EskaManagementSystem.Services\EskaManagementSystem.Services.csproj" />
+    <ProjectReference Include="..\EskaManagementSystem.Repos\EskaManagementSystem.Repos.csproj" />
+  </ItemGroup>
+
 </Project>

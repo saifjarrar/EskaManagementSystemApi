@@ -1,3 +1,6 @@
 <Solution>
   <Project Path="EskaManagementSystem/EskaManagementSystem.csproj" />
+  <Project Path="EskaManagementSystem.Entities/EskaManagementSystem.Entities.csproj" />
+  <Project Path="EskaManagementSystem.Repos/EskaManagementSystem.Repos.csproj" />
+  <Project Path="EskaManagementSystem.Services/EskaManagementSystem.Services.csproj" />
 </Solution>
