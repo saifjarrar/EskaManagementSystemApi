@@ -19,6 +19,14 @@ public class Group
 
     public bool IsActive { get; set; } = true;
 
+    [Required]
+    public int CompanyId { get; set; }
+
+    [ForeignKey(nameof(CompanyId))]
+    public Company Company { get; set; } = null!;
+
     public ICollection<UserGroup> UserGroups { get; set; }
     = new List<UserGroup>();
+
+  
 }
