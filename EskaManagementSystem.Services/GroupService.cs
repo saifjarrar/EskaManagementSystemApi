@@ -1,0 +1,160 @@
+using EskaManagementSystem.Data;
+using EskaManagementSystem.Entities.DTOs.Group;
+using EskaManagementSystem.Models;
+using EskaManagementSystem.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace EskaManagementSystem.Services;
+
+public class GroupService : IGroupService
+{
+    private readonly AppDBContext _context;
+
+    public GroupService(AppDBContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<GroupResponseDto> CreateGroupAsync(
+        CreateGroupRequestDto request)
+    {
+        var companyExists = await _context.Companies
+            .AnyAsync(company => company.Id == request.CompanyId);
+
+        if (!companyExists)
+        {
+            throw new KeyNotFoundException("The selected company was not found.");
+        }
+
+        var group = new Group
+        {
+            Name = request.Name.Trim(),
+            Description = request.Description.Trim(),
+            CompanyId = request.CompanyId,
+            IsActive = true
+        };
+
+        _context.Groups.Add(group);
+        await _context.SaveChangesAsync();
+
+        return await GetRequiredGroupResponseAsync(group.Id);
+    }
+
+    public async Task<List<GroupResponseDto>> GetGroupsAsync(
+        string? search,
+        int? companyId)
+    {
+        var query = _context.Groups
+            .AsNoTracking()
+            .Include(group => group.Company)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var searchTerm = search.Trim();
+
+            query = query.Where(group =>
+                group.Name.Contains(searchTerm));
+        }
+
+        if (companyId.HasValue)
+        {
+            query = query.Where(group =>
+                group.CompanyId == companyId.Value);
+        }
+
+        var groups = await query
+            .OrderBy(group => group.Name)
+            .ToListAsync();
+
+        return groups.Select(MapToResponse).ToList();
+    }
+
+    public async Task<GroupResponseDto?> GetGroupByIdAsync(int id)
+    {
+        var group = await _context.Groups
+            .AsNoTracking()
+            .Include(group => group.Company)
+            .FirstOrDefaultAsync(group => group.Id == id);
+
+        return group is null ? null : MapToResponse(group);
+    }
+
+    public async Task<GroupResponseDto?> UpdateGroupAsync(
+        int id,
+        UpdateGroupRequestDto request)
+    {
+        var group = await _context.Groups
+            .FirstOrDefaultAsync(group => group.Id == id);
+
+        if (group is null)
+        {
+            return null;
+        }
+
+        var companyExists = await _context.Companies
+            .AnyAsync(company => company.Id == request.CompanyId);
+
+        if (!companyExists)
+        {
+            throw new KeyNotFoundException("The selected company was not found.");
+        }
+
+        group.Name = request.Name.Trim();
+        group.Description = request.Description.Trim();
+        group.CompanyId = request.CompanyId;
+        group.IsActive = request.IsActive;
+
+        await _context.SaveChangesAsync();
+
+        return await GetRequiredGroupResponseAsync(group.Id);
+    }
+
+    public async Task<bool> DeleteGroupAsync(int id)
+    {
+        var group = await _context.Groups
+            .FirstOrDefaultAsync(group => group.Id == id);
+
+        if (group is null)
+        {
+            return false;
+        }
+
+        var hasAssignedUsers = await _context.UserGroups
+            .AnyAsync(userGroup => userGroup.GroupId == id);
+
+        if (hasAssignedUsers)
+        {
+            return false;
+        }
+
+        _context.Groups.Remove(group);
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
+
+    private async Task<GroupResponseDto> GetRequiredGroupResponseAsync(
+        int id)
+    {
+        var group = await _context.Groups
+            .AsNoTracking()
+            .Include(group => group.Company)
+            .FirstAsync(group => group.Id == id);
+
+        return MapToResponse(group);
+    }
+
+    private static GroupResponseDto MapToResponse(Group group)
+    {
+        return new GroupResponseDto
+        {
+            Id = group.Id,
+            Name = group.Name,
+            Description = group.Description,
+            IsActive = group.IsActive,
+            CompanyId = group.CompanyId,
+            CompanyName = group.Company.Name
+        };
+    }
+}
