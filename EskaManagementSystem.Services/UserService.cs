@@ -1,0 +1,219 @@
+using EskaManagementSystem.Data;
+using EskaManagementSystem.Entities.DTOs.User;
+using EskaManagementSystem.Models;
+using EskaManagementSystem.Services.Interfaces;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace EskaManagementSystem.Services;
+
+public class UserService : IUserService
+{
+    private readonly AppDBContext _context;
+    private readonly IPasswordHasher<User> _passwordHasher;
+
+    public UserService(
+        AppDBContext context,
+        IPasswordHasher<User> passwordHasher)
+    {
+        _context = context;
+        _passwordHasher = passwordHasher;
+    }
+
+    public async Task<UserResponseDto> CreateUserAsync(
+        CreateUserRequestDto request)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var name = request.Name.Trim();
+
+        ValidateRole(request.IsAdmin, request.SystemUser);
+
+        if (await _context.Users.AnyAsync(user => user.Email == email))
+        {
+            throw new InvalidOperationException(
+                "A user with this email already exists.");
+        }
+
+        await EnsureCompanyExistsAsync(
+            request.CompanyId,
+            request.IsAdmin,
+            request.SystemUser);
+
+        var user = new User
+        {
+            Name = name,
+            Email = email,
+            PhoneNumber = request.PhoneNumber?.Trim(),
+            IsAdmin = request.IsAdmin,
+            SystemUser = request.SystemUser,
+            CompanyId = request.CompanyId,
+            IsActive = true,
+            PasswordExpiryDate = DateTime.UtcNow.AddMonths(2)
+        };
+
+        user.PasswordHash = _passwordHasher.HashPassword(
+            user,
+            request.Password);
+
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+
+        return await GetRequiredUserResponseAsync(user.Id);
+    }
+
+    public async Task<List<UserResponseDto>> GetUsersAsync(
+        string? search,
+        int? companyId)
+    {
+        var query = _context.Users
+            .AsNoTracking()
+            .Include(user => user.Company)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var searchTerm = search.Trim();
+
+            query = query.Where(user =>
+                user.Name.Contains(searchTerm) ||
+                user.Email.Contains(searchTerm));
+        }
+
+        if (companyId.HasValue)
+        {
+            query = query.Where(user =>
+                user.CompanyId == companyId.Value);
+        }
+
+        var users = await query
+            .OrderBy(user => user.Name)
+            .ToListAsync();
+
+        return users.Select(MapToResponse).ToList();
+    }
+
+    public async Task<UserResponseDto?> GetUserByIdAsync(int id)
+    {
+        var user = await _context.Users
+            .AsNoTracking()
+            .Include(user => user.Company)
+            .FirstOrDefaultAsync(user => user.Id == id);
+
+        return user is null ? null : MapToResponse(user);
+    }
+
+    public async Task<UserResponseDto?> UpdateUserAsync(
+        int id,
+        UpdateUserRequestDto request)
+    {
+        var user = await _context.Users
+            .FirstOrDefaultAsync(user => user.Id == id);
+
+        if (user is null)
+        {
+            return null;
+        }
+
+        var email = request.Email.Trim().ToLowerInvariant();
+
+        ValidateRole(request.IsAdmin, request.SystemUser);
+
+        if (await _context.Users.AnyAsync(existingUser =>
+            existingUser.Id != id && existingUser.Email == email))
+        {
+            throw new InvalidOperationException(
+                "A user with this email already exists.");
+        }
+
+        await EnsureCompanyExistsAsync(
+            request.CompanyId,
+            request.IsAdmin,
+            request.SystemUser);
+
+        user.Name = request.Name.Trim();
+        user.Email = email;
+        user.PhoneNumber = request.PhoneNumber?.Trim();
+        user.IsActive = request.IsActive;
+        user.IsAdmin = request.IsAdmin;
+        user.SystemUser = request.SystemUser;
+        user.CompanyId = request.CompanyId;
+
+        await _context.SaveChangesAsync();
+
+        return await GetRequiredUserResponseAsync(user.Id);
+    }
+
+    public async Task<bool> DeleteUserAsync(int id)
+    {
+        var user = await _context.Users
+            .FirstOrDefaultAsync(user => user.Id == id);
+
+        if (user is null)
+        {
+            return false;
+        }
+
+        _context.Users.Remove(user);
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
+
+    private async Task EnsureCompanyExistsAsync(
+        int? companyId,
+        bool isAdmin,
+        bool systemUser)
+    {
+        var isEskaUser = isAdmin && !systemUser;
+
+        if (!isEskaUser && !companyId.HasValue)
+        {
+            throw new ArgumentException(
+                "A company is required for Admin and Normal users.");
+        }
+
+        if (companyId.HasValue &&
+            !await _context.Companies.AnyAsync(company =>
+                company.Id == companyId.Value))
+        {
+            throw new KeyNotFoundException(
+                "The selected company was not found.");
+        }
+    }
+
+    private static void ValidateRole(bool isAdmin, bool systemUser)
+    {
+        if (!isAdmin && !systemUser)
+        {
+            throw new ArgumentException(
+                "The selected user role is invalid.");
+        }
+    }
+
+    private async Task<UserResponseDto> GetRequiredUserResponseAsync(
+        int id)
+    {
+        var user = await _context.Users
+            .AsNoTracking()
+            .Include(user => user.Company)
+            .FirstAsync(user => user.Id == id);
+
+        return MapToResponse(user);
+    }
+
+    private static UserResponseDto MapToResponse(User user)
+    {
+        return new UserResponseDto
+        {
+            Id = user.Id,
+            Name = user.Name,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            IsActive = user.IsActive,
+            IsAdmin = user.IsAdmin,
+            SystemUser = user.SystemUser,
+            CompanyId = user.CompanyId,
+            CompanyName = user.Company?.Name
+        };
+    }
+}
