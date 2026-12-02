@@ -8,7 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace EskaManagementSystem.Services;
 
-public class JwtTokenService
+public class JwtTokenService : IJwtTokenService
 {
     private readonly JwtSettings _jwtSettings;
 
