@@ -79,6 +79,16 @@ public class AuthService : IAuthService
             user.Name,
             role);
 
+        if (user.PasswordExpiryDate <= DateTime.UtcNow)
+        {
+            return new LoginResponseDto
+            {
+                RequiresPasswordChange = true,
+                Username = user.Email,
+                Name = user.Name
+            };
+        }
+
         return new LoginResponseDto
         {
             Token = token,
