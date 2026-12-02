@@ -59,7 +59,20 @@ builder.Services
         };
     });
 
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("ESKAOnly", policy =>
+        policy.RequireRole("ESKA"));
 
+    options.AddPolicy("AdminOnly", policy =>
+        policy.RequireRole("Admin"));
+
+    options.AddPolicy("NormalOnly", policy =>
+        policy.RequireRole("Normal"));
+
+    options.AddPolicy("ESKAOrAdmin", policy =>
+        policy.RequireRole("ESKA", "Admin"));
+});
 
 
 
