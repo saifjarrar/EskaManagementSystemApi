@@ -1,3 +1,4 @@
+
 using EskaManagementSystem.Entities.Configurations;
 using EskaManagementSystem.Data;
 using EskaManagementSystem.Entities.DTOs.Auth;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using EskaManagementSystem.Entities.DTOs.Password;
+
 namespace EskaManagementSystem.Services;
 
 public class AuthService : IAuthService
@@ -28,7 +30,8 @@ public class AuthService : IAuthService
         _jwtSettings = jwtSettings.Value;
     }
 
-    public async Task<LoginResponseDto?> LoginAsync(LoginRequestDto request)
+    public async Task<LoginResponseDto?> LoginAsync(
+        LoginRequestDto request)
     {
         var email = request.Email.Trim();
 
@@ -46,7 +49,8 @@ public class AuthService : IAuthService
                 user.PasswordHash,
                 request.Password);
 
-        if (passwordVerificationResult == PasswordVerificationResult.Failed)
+        if (passwordVerificationResult ==
+            PasswordVerificationResult.Failed)
         {
             return null;
         }
@@ -73,11 +77,6 @@ public class AuthService : IAuthService
         {
             return null;
         }
-        var token = _jwtTokenService.GenerateToken(
-            user.Id,
-            user.Email,
-            user.Name,
-            role);
 
         if (user.PasswordExpiryDate <= DateTime.UtcNow)
         {
@@ -89,6 +88,12 @@ public class AuthService : IAuthService
             };
         }
 
+        var token = _jwtTokenService.GenerateToken(
+            user.Id,
+            user.Email,
+            user.Name,
+            role);
+
         return new LoginResponseDto
         {
             Token = token,
@@ -99,8 +104,9 @@ public class AuthService : IAuthService
                 _jwtSettings.ExpirationInMinutes)
         };
     }
+
     public async Task<bool> ChangePasswordAsync(
-    ChangePasswordRequestDto request)
+        ChangePasswordRequestDto request)
     {
         var email = request.Email.Trim();
 
@@ -118,7 +124,8 @@ public class AuthService : IAuthService
                 user.PasswordHash,
                 request.CurrentPassword);
 
-        if (verificationResult == PasswordVerificationResult.Failed)
+        if (verificationResult ==
+            PasswordVerificationResult.Failed)
         {
             return false;
         }
