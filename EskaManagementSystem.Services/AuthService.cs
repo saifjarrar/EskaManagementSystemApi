@@ -1,24 +1,83 @@
-﻿using EskaManagementSystem.Data;
+﻿
+using EskaManagementSystem.Configurations;
+using EskaManagementSystem.Data;
 using EskaManagementSystem.DTOs.Auth;
+using EskaManagementSystem.Models;
 using EskaManagementSystem.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
-using EskaManagementSystem.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
 namespace EskaManagementSystem.Services;
 
 public class AuthService : IAuthService
 {
     private readonly AppDBContext _context;
-    public readonly IPasswordHasher<User> _passwordHasher;
+    private readonly IPasswordHasher<User> _passwordHasher;
+    private readonly IJwtTokenService _jwtTokenService;
+    private readonly JwtSettings _jwtSettings;
 
-    public AuthService(AppDBContext context, IPasswordHasher<User> passwordHasher)
+    public AuthService(
+        AppDBContext context,
+        IPasswordHasher<User> passwordHasher,
+        IJwtTokenService jwtTokenService,
+        IOptions<JwtSettings> jwtSettings)
     {
         _context = context;
         _passwordHasher = passwordHasher;
+        _jwtTokenService = jwtTokenService;
+        _jwtSettings = jwtSettings.Value;
     }
 
     public async Task<LoginResponseDto?> LoginAsync(LoginRequestDto request)
     {
-        // Login logic will be implemented here.
-        throw new NotImplementedException();
+        var email = request.Email.Trim();
+
+        var user = await _context.Users
+            .SingleOrDefaultAsync(user => user.Email == email);
+
+        if (user is null || !user.IsActive)
+        {
+            return null;
+        }
+
+        var passwordVerificationResult =
+            _passwordHasher.VerifyHashedPassword(
+                user,
+                user.PasswordHash,
+                request.Password);
+
+        if (passwordVerificationResult == PasswordVerificationResult.Failed)
+        {
+            return null;
+        }
+
+        if (passwordVerificationResult ==
+            PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            user.PasswordHash = _passwordHasher.HashPassword(
+                user,
+                request.Password);
+
+            await _context.SaveChangesAsync();
+        }
+
+        var role = user.IsAdmin ? "Admin" : "User";
+
+        var token = _jwtTokenService.GenerateToken(
+            user.Id,
+            user.Email,
+            user.Name,
+            role);
+
+        return new LoginResponseDto
+        {
+            Token = token,
+            Username = user.Email,
+            Name = user.Name,
+            Role = role,
+            TokenExpiration = DateTime.UtcNow.AddMinutes(
+                _jwtSettings.ExpirationInMinutes)
+        };
     }
 }
