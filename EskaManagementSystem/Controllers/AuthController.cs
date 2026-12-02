@@ -1,6 +1,7 @@
 using EskaManagementSystem.Entities.DTOs.Auth;
 using EskaManagementSystem.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using EskaManagementSystem.Entities.DTOs.Password;
 
 namespace EskaManagementSystem.Controllers;
 
@@ -34,5 +35,24 @@ public class AuthController : ControllerBase
         }
 
         return Ok(result);
+    }
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(
+    ChangePasswordRequestDto request)
+    {
+        var result = await _authService.ChangePasswordAsync(request);
+
+        if (!result)
+        {
+            return BadRequest(new
+            {
+                message = "Unable to change password. Please check your current password."
+            });
+        }
+
+        return Ok(new
+        {
+            message = "Password changed successfully."
+        });
     }
 }
