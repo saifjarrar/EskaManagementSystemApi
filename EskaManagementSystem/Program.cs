@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using EskaManagementSystem.Services;
 using EskaManagementSystem.Services.Interfaces;
+using EskaManagementSystem.Configurations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,9 +16,16 @@ builder.Services.AddDbContext<AppDBContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.Configure<JwtSettings>(
+    builder.Configuration.GetSection(JwtSettings.SectionName));
+
+
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
+
+
 
 var app = builder.Build();
 
