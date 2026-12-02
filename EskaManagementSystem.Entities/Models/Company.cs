@@ -24,5 +24,7 @@ namespace EskaManagementSystem.Models
         public bool IsActive { get; set; } = true;
 
         public ICollection<User> Users { get; set; } = new List<User>();
+
+        public ICollection<Group> Groups { get; set; } = new List<Group>();
     }
 }
