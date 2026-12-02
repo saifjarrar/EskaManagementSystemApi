@@ -1,5 +1,4 @@
-﻿
-namespace EskaManagementSystem.Configurations;
+namespace EskaManagementSystem.Entities.Configurations;
 
 public class JwtSettings
 {

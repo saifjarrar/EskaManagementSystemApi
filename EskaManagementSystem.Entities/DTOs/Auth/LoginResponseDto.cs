@@ -1,4 +1,4 @@
-﻿namespace EskaManagementSystem.DTOs.Auth;
+namespace EskaManagementSystem.Entities.DTOs.Auth;
 
 public class LoginResponseDto
 {

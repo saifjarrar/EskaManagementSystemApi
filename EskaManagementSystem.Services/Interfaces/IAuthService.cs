@@ -1,4 +1,4 @@
-﻿using EskaManagementSystem.DTOs.Auth;
+using EskaManagementSystem.Entities.DTOs.Auth;
 
 namespace EskaManagementSystem.Services.Interfaces;
 

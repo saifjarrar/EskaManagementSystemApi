@@ -1,6 +1,6 @@
-﻿using System.Net;
+using System.Net;
 
-namespace EskaManagementSystem.Common;
+namespace EskaManagementSystem.Entities.Common;
 
 public class ApiResponse<T>
 {

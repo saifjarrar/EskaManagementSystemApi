@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\EskaManagementSystem.Services\EskaManagementSystem.Services.csproj" />
     <ProjectReference Include="..\EskaManagementSystem.Repos\EskaManagementSystem.Repos.csproj" />
+    <ProjectReference Include="..\EskaManagementSystem.Entities\EskaManagementSystem.Entities.csproj" />
   </ItemGroup>
 
 </Project>

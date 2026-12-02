@@ -1,15 +1,14 @@
-﻿
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using EskaManagementSystem.Configurations;
+using EskaManagementSystem.Entities.Configurations;
 using EskaManagementSystem.Services.Interfaces;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EskaManagementSystem.Services;
 
-public class JwtTokenService : IJwtTokenService
+public class JwtTokenService
 {
     private readonly JwtSettings _jwtSettings;
 

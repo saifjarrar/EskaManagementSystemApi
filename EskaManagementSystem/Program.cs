@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using EskaManagementSystem.Services;
 using EskaManagementSystem.Services.Interfaces;
-using EskaManagementSystem.Configurations;
+using EskaManagementSystem.Entities.Configurations;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;

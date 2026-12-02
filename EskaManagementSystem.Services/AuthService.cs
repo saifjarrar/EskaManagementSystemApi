@@ -1,7 +1,6 @@
-﻿
-using EskaManagementSystem.Configurations;
+using EskaManagementSystem.Entities.Configurations;
 using EskaManagementSystem.Data;
-using EskaManagementSystem.DTOs.Auth;
+using EskaManagementSystem.Entities.DTOs.Auth;
 using EskaManagementSystem.Models;
 using EskaManagementSystem.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;

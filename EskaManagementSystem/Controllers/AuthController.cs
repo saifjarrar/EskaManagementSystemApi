@@ -1,5 +1,4 @@
-﻿
-using EskaManagementSystem.DTOs.Auth;
+using EskaManagementSystem.Entities.DTOs.Auth;
 using EskaManagementSystem.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
