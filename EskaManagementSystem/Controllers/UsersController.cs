@@ -57,6 +57,13 @@ public class UsersController : ControllerBase
     {
         var users = await _userService.GetUsersAsync(search, companyId);
 
+        if (User.IsInRole("Admin"))
+        {
+            users = users
+                .Where(user => !user.IsAdmin && user.SystemUser)
+                .ToList();
+        }
+
         return Ok(users);
     }
 
@@ -65,7 +72,9 @@ public class UsersController : ControllerBase
     {
         var user = await _userService.GetUserByIdAsync(id);
 
-        if (user is null)
+        if (user is null ||
+            (User.IsInRole("Admin") &&
+             (user.IsAdmin || !user.SystemUser)))
         {
             return NotFound(new { message = "User not found." });
         }
