@@ -11,4 +11,6 @@ public class LoginResponseDto
     public string Role { get; set; } = string.Empty;
 
     public DateTime TokenExpiration { get; set; }
+
+    public bool RequiresPasswordChange { get; set; }
 }
