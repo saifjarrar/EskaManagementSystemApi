@@ -16,19 +16,23 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login(
-        [FromBody] LoginRequestDto request)
+    public async Task<IActionResult> Login(LoginRequestDto request)
     {
-        var response = await _authService.LoginAsync(request);
+        var result = await _authService.LoginAsync(request);
 
-        if (response is null)
+        if (result is null)
         {
             return Unauthorized(new
             {
-                Message = "Invalid email or password."
+                message = "Invalid email or password."
             });
         }
 
-        return Ok(response);
+        if (result.RequiresPasswordChange)
+        {
+            return Ok(result);
+        }
+
+        return Ok(result);
     }
 }
