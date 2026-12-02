@@ -61,6 +61,9 @@ namespace EskaManagementSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -75,6 +78,8 @@ namespace EskaManagementSystem.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
 
                     b.ToTable("CSR_GROUPS");
                 });
@@ -151,6 +156,17 @@ namespace EskaManagementSystem.Migrations
                     b.ToTable("CSR_USERS_GROUPS");
                 });
 
+            modelBuilder.Entity("EskaManagementSystem.Models.Group", b =>
+                {
+                    b.HasOne("EskaManagementSystem.Models.Company", "Company")
+                        .WithMany("Groups")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
             modelBuilder.Entity("EskaManagementSystem.Models.User", b =>
                 {
                     b.HasOne("EskaManagementSystem.Models.Company", "Company")
@@ -182,6 +198,8 @@ namespace EskaManagementSystem.Migrations
 
             modelBuilder.Entity("EskaManagementSystem.Models.Company", b =>
                 {
+                    b.Navigation("Groups");
+
                     b.Navigation("Users");
                 });
 
