@@ -20,8 +20,10 @@ public class AppDBContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         ConfigureCompanyRelationship(modelBuilder);
+        ConfigureGroupRelationship(modelBuilder);
         ConfigureUserIndexes(modelBuilder);
         ConfigureUserGroupRelationship(modelBuilder);
+       
     }
 
     private static void ConfigureCompanyRelationship(ModelBuilder modelBuilder)
@@ -72,6 +74,15 @@ public class AppDBContext : DbContext
             .HasOne(userGroup => userGroup.Group)
             .WithMany(group => group.UserGroups)
             .HasForeignKey(userGroup => userGroup.GroupId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+    private static void ConfigureGroupRelationship(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Group>()
+            .HasOne(group => group.Company)
+            .WithMany(company => company.Groups)
+            .HasForeignKey(group => group.CompanyId)
+            .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
