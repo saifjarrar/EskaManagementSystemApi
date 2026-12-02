@@ -61,8 +61,18 @@ public class AuthService : IAuthService
             await _context.SaveChangesAsync();
         }
 
-        var role = user.IsAdmin ? "Admin" : "User";
+        var role = (user.IsAdmin, user.SystemUser) switch
+        {
+            (true, false) => "ESKA",
+            (true, true) => "Admin",
+            (false, true) => "Normal",
+            _ => null
+        };
 
+        if (role is null)
+        {
+            return null;
+        }
         var token = _jwtTokenService.GenerateToken(
             user.Id,
             user.Email,
