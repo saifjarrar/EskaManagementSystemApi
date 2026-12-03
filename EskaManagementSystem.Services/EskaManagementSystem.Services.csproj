@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.0.0" />
     <ProjectReference Include="..\EskaManagementSystem.Entities\EskaManagementSystem.Entities.csproj" />
     <ProjectReference Include="..\EskaManagementSystem.Repos\EskaManagementSystem.Repos.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
