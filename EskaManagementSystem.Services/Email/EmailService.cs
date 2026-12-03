@@ -50,10 +50,7 @@ public class EmailService : IEmailService
 
         using var client = new SmtpClient();
 
-        await client.ConnectAsync(
-            smtpServer,
-            smtpPort,
-            SecureSocketOptions.StartTls);
+        await client.ConnectAsync(smtpServer, 465, SecureSocketOptions.SslOnConnect);
 
         await client.AuthenticateAsync(senderEmail, appPassword);
 
