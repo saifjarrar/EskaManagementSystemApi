@@ -14,6 +14,7 @@ public class AppDBContext : DbContext
     public DbSet<User> Users { get; set; }
     public DbSet<Group> Groups { get; set; }
     public DbSet<UserGroup> UserGroups { get; set; }
+    public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,7 +24,20 @@ public class AppDBContext : DbContext
         ConfigureGroupRelationship(modelBuilder);
         ConfigureUserIndexes(modelBuilder);
         ConfigureUserGroupRelationship(modelBuilder);
+        ConfigurePasswordResetTokenRelationship(modelBuilder);
        
+    }
+
+    private static void ConfigurePasswordResetTokenRelationship(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PasswordResetToken>()
+            .HasOne(token => token.User)
+            .WithMany()
+            .HasForeignKey(token => token.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<PasswordResetToken>()
+            .HasIndex(token => new { token.UserId, token.CreatedAt });
     }
 
     private static void ConfigureCompanyRelationship(ModelBuilder modelBuilder)
