@@ -1,4 +1,3 @@
-﻿
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Configuration;
@@ -27,7 +26,8 @@ public class EmailService : IEmailService
         var appPassword = _configuration["EmailSettings:AppPassword"];
 
         if (string.IsNullOrWhiteSpace(senderEmail) ||
-            string.IsNullOrWhiteSpace(appPassword))
+            string.IsNullOrWhiteSpace(appPassword) ||
+            string.IsNullOrWhiteSpace(smtpServer))
         {
             throw new InvalidOperationException(
                 "Email settings are not configured.");
@@ -35,7 +35,10 @@ public class EmailService : IEmailService
 
         var message = new MimeMessage();
 
-        message.From.Add(new MailboxAddress(senderName, senderEmail));
+        message.From.Add(new MailboxAddress(
+            senderName ?? "Eska Management",
+            senderEmail));
+
         message.To.Add(MailboxAddress.Parse(toEmail));
         message.Subject = subject;
 
@@ -53,7 +56,9 @@ public class EmailService : IEmailService
 
         await client.AuthenticateAsync(senderEmail, appPassword);
 
-        await client.SendAsync(message);
+        await client.SendAsync(
+            message,
+            CancellationToken.None);
 
         await client.DisconnectAsync(true);
     }
