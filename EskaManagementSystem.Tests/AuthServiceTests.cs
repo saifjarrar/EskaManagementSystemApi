@@ -70,6 +70,32 @@ public class AuthServiceTests
         Assert.Contains("inactive", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(true, false, "ESKA")]
+    [InlineData(false, true, "Normal")]
+    public async Task LoginAsync_MapsSupportedRolesCorrectly(
+        bool isAdmin,
+        bool systemUser,
+        string expectedRole)
+    {
+        var setup = await CreateServiceAsync(
+            isActive: true,
+            passwordExpiryDate: DateTime.UtcNow.AddDays(30),
+            isAdmin: isAdmin,
+            systemUser: systemUser);
+        await using var connection = setup.Connection;
+        await using var context = setup.Context;
+
+        var result = await setup.Service.LoginAsync(new LoginRequestDto
+        {
+            Email = setup.User.Email,
+            Password = "CorrectPass123"
+        });
+
+        Assert.NotNull(result);
+        Assert.Equal(expectedRole, result.Role);
+    }
+
     [Fact]
     public async Task LoginAsync_ReturnsNull_ForIncorrectPassword()
     {
