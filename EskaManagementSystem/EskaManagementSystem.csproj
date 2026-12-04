@@ -11,6 +11,7 @@
     <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.8" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -25,9 +26,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\EskaManagementSystem.Services\EskaManagementSystem.Services.csproj" />
-    <ProjectReference Include="..\EskaManagementSystem.Repos\EskaManagementSystem.Repos.csproj" />
-    <ProjectReference Include="..\EskaManagementSystem.Entities\EskaManagementSystem.Entities.csproj" />
+    <ProjectReference Include="..\\EskaManagementSystem.Services\\EskaManagementSystem.Services.csproj" />
+    <ProjectReference Include="..\\EskaManagementSystem.Repos\\EskaManagementSystem.Repos.csproj" />
+    <ProjectReference Include="..\\EskaManagementSystem.Entities\\EskaManagementSystem.Entities.csproj" />
   </ItemGroup>
 
 </Project>
