@@ -22,12 +22,19 @@ public class CompaniesController : ControllerBase
     public async Task<IActionResult> CreateCompany(
         CreateCompanyRequestDto request)
     {
-        var company = await _companyService.CreateCompanyAsync(request);
+        try
+        {
+            var company = await _companyService.CreateCompanyAsync(request);
 
-        return CreatedAtAction(
-            nameof(GetCompanyById),
-            new { id = company.Id },
-            company);
+            return CreatedAtAction(
+                nameof(GetCompanyById),
+                new { id = company.Id },
+                company);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
     }
 
     [HttpGet]
@@ -60,19 +67,26 @@ public class CompaniesController : ControllerBase
         int id,
         UpdateCompanyRequestDto request)
     {
-        var company = await _companyService.UpdateCompanyAsync(
-            id,
-            request);
-
-        if (company is null)
+        try
         {
-            return NotFound(new
-            {
-                message = "Company not found."
-            });
-        }
+            var company = await _companyService.UpdateCompanyAsync(
+                id,
+                request);
 
-        return Ok(company);
+            if (company is null)
+            {
+                return NotFound(new
+                {
+                    message = "Company not found."
+                });
+            }
+
+            return Ok(company);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
     }
 
     [HttpDelete("{id:int}")]
