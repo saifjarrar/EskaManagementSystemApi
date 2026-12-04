@@ -21,7 +21,9 @@ public class AppDBContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         ConfigureCompanyRelationship(modelBuilder);
+        ConfigureCompanyIndexes(modelBuilder);
         ConfigureGroupRelationship(modelBuilder);
+        ConfigureGroupIndexes(modelBuilder);
         ConfigureUserIndexes(modelBuilder);
         ConfigureUserGroupRelationship(modelBuilder);
         ConfigurePasswordResetTokenRelationship(modelBuilder);
@@ -48,6 +50,20 @@ public class AppDBContext : DbContext
             .HasForeignKey(user => user.CompanyId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureCompanyIndexes(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Company>()
+            .HasIndex(company => company.Name)
+            .IsUnique();
+    }
+
+    private static void ConfigureGroupIndexes(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Group>()
+            .HasIndex(group => new { group.CompanyId, group.Name })
+            .IsUnique();
     }
 
     private static void ConfigureUserIndexes(ModelBuilder modelBuilder)
