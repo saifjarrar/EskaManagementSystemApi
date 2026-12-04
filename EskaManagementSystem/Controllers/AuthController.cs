@@ -23,26 +23,32 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequestDto request)
     {
-        var result = await _authService.LoginAsync(request);
-
-        if (result is null)
+        try
         {
-            return Unauthorized(new
+            var result = await _authService.LoginAsync(request);
+
+            if (result is null)
             {
-                message = "Invalid email or password."
-            });
-        }
+                return Unauthorized(new
+                {
+                    message = "Invalid email or password."
+                });
+            }
 
-        if (result.RequiresPasswordChange)
-        {
             return Ok(result);
         }
-
-        return Ok(result);
+        catch (UnauthorizedAccessException exception)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = exception.Message
+            });
+        }
     }
+
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword(
-    ChangePasswordRequestDto request)
+        ChangePasswordRequestDto request)
     {
         var result = await _authService.ChangePasswordAsync(request);
 
