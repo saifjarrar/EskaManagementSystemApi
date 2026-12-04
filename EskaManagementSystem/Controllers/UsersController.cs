@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using EskaManagementSystem.Entities.DTOs.User;
 using EskaManagementSystem.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,6 @@ namespace EskaManagementSystem.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "ESKAOrAdmin")]
 public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
@@ -17,7 +17,36 @@ public class UsersController : ControllerBase
         _userService = userService;
     }
 
+    // Every authenticated user can view their own profile.
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> GetMyProfile()
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized(new
+            {
+                message = "Invalid user identity."
+            });
+        }
+
+        var user = await _userService.GetUserByIdAsync(userId);
+
+        if (user is null)
+        {
+            return NotFound(new
+            {
+                message = "User not found."
+            });
+        }
+
+        return Ok(user);
+    }
+
     [HttpPost]
+    [Authorize(Policy = "ESKAOrAdmin")]
     public async Task<IActionResult> CreateUser(
         CreateUserRequestDto request)
     {
@@ -51,6 +80,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = "ESKAOrAdmin")]
     public async Task<IActionResult> GetUsers(
         [FromQuery] string? search,
         [FromQuery] int? companyId)
@@ -68,6 +98,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = "ESKAOrAdmin")]
     public async Task<IActionResult> GetUserById(int id)
     {
         var user = await _userService.GetUserByIdAsync(id);
