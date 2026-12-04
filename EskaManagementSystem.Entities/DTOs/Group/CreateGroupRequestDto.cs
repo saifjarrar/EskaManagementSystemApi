@@ -11,6 +11,6 @@ public class CreateGroupRequestDto
     [StringLength(500)]
     public string Description { get; set; } = string.Empty;
 
-    [Required]
+    [Range(1, int.MaxValue)]
     public int CompanyId { get; set; }
 }
