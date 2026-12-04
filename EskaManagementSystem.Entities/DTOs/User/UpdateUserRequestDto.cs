@@ -22,5 +22,6 @@ public class UpdateUserRequestDto
 
     public bool SystemUser { get; set; }
 
+    [Range(1, int.MaxValue)]
     public int? CompanyId { get; set; }
 }
