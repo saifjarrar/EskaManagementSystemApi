@@ -97,6 +97,78 @@ public class PasswordResetServiceTests
         Assert.Null(email.Body);
     }
 
+    [Fact]
+    public async Task RequestPasswordResetAsync_MarksTokenUsedWhenEmailDeliveryFails()
+    {
+        await using var setup = await CreateContextAsync();
+        var user = CreateUser();
+        setup.Context.Users.Add(user);
+        await setup.Context.SaveChangesAsync();
+        var email = new FakeEmailService { ShouldFail = true };
+        var service = CreateService(setup.Context, email);
+
+        await service.RequestPasswordResetAsync(new ForgotPasswordRequestDto { Email = user.Email });
+
+        var token = await setup.Context.PasswordResetTokens.SingleAsync();
+        Assert.True(token.IsUsed);
+    }
+
+    [Fact]
+    public async Task RequestPasswordResetAsync_StopsAfterHourlyRequestLimit()
+    {
+        await using var setup = await CreateContextAsync();
+        var user = CreateUser();
+        setup.Context.Users.Add(user);
+        await setup.Context.SaveChangesAsync();
+        var now = DateTime.UtcNow;
+        for (var index = 0; index < 5; index++)
+        {
+            setup.Context.PasswordResetTokens.Add(new PasswordResetToken
+            {
+                UserId = user.Id,
+                CodeHash = new string('A', 64),
+                CreatedAt = now.AddMinutes(-2 - index),
+                ExpiryDate = now.AddMinutes(3),
+                IsUsed = true
+            });
+        }
+        await setup.Context.SaveChangesAsync();
+        var email = new FakeEmailService();
+        var service = CreateService(setup.Context, email);
+
+        await service.RequestPasswordResetAsync(new ForgotPasswordRequestDto { Email = user.Email });
+
+        Assert.Equal(5, await setup.Context.PasswordResetTokens.CountAsync());
+        Assert.Null(email.Body);
+    }
+
+    [Fact]
+    public async Task ResetPasswordAsync_RejectsExpiredOtpAndConsumesIt()
+    {
+        await using var setup = await CreateContextAsync();
+        var user = CreateUser();
+        setup.Context.Users.Add(user);
+        await setup.Context.SaveChangesAsync();
+        var email = new FakeEmailService();
+        var service = CreateService(setup.Context, email);
+        await service.RequestPasswordResetAsync(new ForgotPasswordRequestDto { Email = user.Email });
+        var code = ExtractCode(email.Body);
+        var token = await setup.Context.PasswordResetTokens.SingleAsync();
+        token.ExpiryDate = DateTime.UtcNow.AddMinutes(-1);
+        await setup.Context.SaveChangesAsync();
+
+        var result = await service.ResetPasswordAsync(new ResetPasswordRequestDto
+        {
+            Email = user.Email,
+            Code = code,
+            NewPassword = "ResetSecure456",
+            ConfirmPassword = "ResetSecure456"
+        });
+
+        Assert.False(result);
+        Assert.True(token.IsUsed);
+    }
+
     private static PasswordResetService CreateService(AppDBContext context, FakeEmailService email)
     {
         var configuration = new ConfigurationBuilder()
@@ -150,10 +222,16 @@ public class PasswordResetServiceTests
     private sealed class FakeEmailService : IEmailService
     {
         public string? Body { get; private set; }
+        public bool ShouldFail { get; set; }
 
         public Task SendEmailAsync(string toEmail, string subject, string body)
         {
             Body = body;
+            if (ShouldFail)
+            {
+                throw new InvalidOperationException("Simulated email delivery failure.");
+            }
+
             return Task.CompletedTask;
         }
     }
