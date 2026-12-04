@@ -45,6 +45,7 @@ public class UserServiceTests
         await using var setup = await CreateContextAsync();
         var company = new Company { Name = "Acme" };
         setup.Context.Companies.Add(company);
+        await setup.Context.SaveChangesAsync();
         setup.Context.Users.Add(CreateUser("Existing User", "existing@example.com", company.Id));
         await setup.Context.SaveChangesAsync();
         var service = new UserService(setup.Context, new PasswordHasher<User>());
@@ -67,6 +68,7 @@ public class UserServiceTests
         await using var setup = await CreateContextAsync();
         var company = new Company { Name = "Acme" };
         setup.Context.Companies.Add(company);
+        await setup.Context.SaveChangesAsync();
         setup.Context.Users.Add(CreateUser("Existing User", "existing@example.com", company.Id));
         await setup.Context.SaveChangesAsync();
         var service = new UserService(setup.Context, new PasswordHasher<User>());
