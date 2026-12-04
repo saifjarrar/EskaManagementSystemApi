@@ -181,6 +181,17 @@ public sealed class PasswordResetService : IPasswordResetService
             return false;
         }
 
+        var newPasswordVerificationResult =
+            _passwordHasher.VerifyHashedPassword(
+                user,
+                user.PasswordHash,
+                request.NewPassword);
+
+        if (newPasswordVerificationResult != PasswordVerificationResult.Failed)
+        {
+            return false;
+        }
+
         user.PasswordHash = _passwordHasher.HashPassword(
             user,
             request.NewPassword);
