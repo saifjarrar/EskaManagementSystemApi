@@ -50,6 +50,9 @@ namespace EskaManagementSystem.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("CRG_COMPANIES");
                 });
 
@@ -80,6 +83,9 @@ namespace EskaManagementSystem.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId");
+
+                    b.HasIndex("CompanyId", "Name")
+                        .IsUnique();
 
                     b.ToTable("CSR_GROUPS");
                 });
