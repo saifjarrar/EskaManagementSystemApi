@@ -2,6 +2,7 @@ using EskaManagementSystem.Data;
 using EskaManagementSystem.Entities.Configurations;
 using EskaManagementSystem.Entities.DTOs;
 using EskaManagementSystem.Entities.DTOs.Auth;
+using EskaManagementSystem.Entities.DTOs.Password;
 using EskaManagementSystem.Models;
 using EskaManagementSystem.Services;
 using EskaManagementSystem.Services.Interfaces;
