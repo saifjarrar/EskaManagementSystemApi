@@ -39,8 +39,8 @@ public class PasswordResetServiceTests
         Assert.True(result);
         Assert.Equal(PasswordVerificationResult.Success,
             new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, "ResetSecure456"));
-        Assert.True(await setup.Context.PasswordResetTokens.SingleAsync(token => token.UserId == user.Id)
-            .ContinueWith(task => task.Result.IsUsed));
+        var storedToken = await setup.Context.PasswordResetTokens.SingleAsync(token => token.UserId == user.Id);
+        Assert.True(storedToken.IsUsed);
 
         var reuseResult = await service.ResetPasswordAsync(new ResetPasswordRequestDto
         {
