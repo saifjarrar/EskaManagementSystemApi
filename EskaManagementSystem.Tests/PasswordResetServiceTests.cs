@@ -63,10 +63,14 @@ public class PasswordResetServiceTests
         var service = CreateService(setup.Context, email);
 
         await service.RequestPasswordResetAsync(new ForgotPasswordRequestDto { Email = user.Email });
+        var issuedCode = ExtractCode(email.Body);
+        var wrongCode = issuedCode == "999999"
+            ? "000000"
+            : (int.Parse(issuedCode) + 1).ToString("D6");
         var result = await service.ResetPasswordAsync(new ResetPasswordRequestDto
         {
             Email = user.Email,
-            Code = "000000",
+            Code = wrongCode,
             NewPassword = "ResetSecure456",
             ConfirmPassword = "ResetSecure456"
         });
