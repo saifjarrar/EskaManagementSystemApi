@@ -34,6 +34,10 @@ public class GroupsController : ControllerBase
         {
             return NotFound(new { message = exception.Message });
         }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
     }
 
     [HttpGet]
