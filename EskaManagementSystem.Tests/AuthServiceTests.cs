@@ -1,5 +1,6 @@
 using EskaManagementSystem.Data;
 using EskaManagementSystem.Entities.Configurations;
+using EskaManagementSystem.Entities.DTOs;
 using EskaManagementSystem.Entities.DTOs.Auth;
 using EskaManagementSystem.Models;
 using EskaManagementSystem.Services;
@@ -69,8 +70,134 @@ public class AuthServiceTests
         Assert.Contains("inactive", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task LoginAsync_ReturnsNull_ForIncorrectPassword()
+    {
+        var setup = await CreateServiceAsync(isActive: true, passwordExpiryDate: DateTime.UtcNow.AddDays(30));
+        await using var connection = setup.Connection;
+        await using var context = setup.Context;
+
+        var result = await setup.Service.LoginAsync(new LoginRequestDto
+        {
+            Email = setup.User.Email,
+            Password = "WrongPass123"
+        });
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task LoginAsync_ReturnsNull_ForInvalidRoleCombination()
+    {
+        var setup = await CreateServiceAsync(
+            isActive: true,
+            passwordExpiryDate: DateTime.UtcNow.AddDays(30),
+            isAdmin: false,
+            systemUser: false);
+        await using var connection = setup.Connection;
+        await using var context = setup.Context;
+
+        var result = await setup.Service.LoginAsync(new LoginRequestDto
+        {
+            Email = setup.User.Email,
+            Password = "CorrectPass123"
+        });
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_UpdatesPasswordHashAndExpiryDate()
+    {
+        var setup = await CreateServiceAsync(isActive: true, passwordExpiryDate: DateTime.UtcNow.AddDays(30));
+        await using var connection = setup.Connection;
+        await using var context = setup.Context;
+        var oldHash = setup.User.PasswordHash;
+        var beforeChange = DateTime.UtcNow;
+
+        var result = await setup.Service.ChangePasswordAsync(new ChangePasswordRequestDto
+        {
+            Email = setup.User.Email,
+            CurrentPassword = "CorrectPass123",
+            NewPassword = "NewSecurePass456"
+        });
+
+        var afterChange = DateTime.UtcNow;
+        var verification = new PasswordHasher<User>().VerifyHashedPassword(
+            setup.User, setup.User.PasswordHash, "NewSecurePass456");
+
+        Assert.True(result);
+        Assert.NotEqual(oldHash, setup.User.PasswordHash);
+        Assert.Equal(PasswordVerificationResult.Success, verification);
+        Assert.InRange(
+            setup.User.PasswordExpiryDate,
+            beforeChange.AddMonths(2),
+            afterChange.AddMonths(2));
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_ReturnsFalse_WhenCurrentPasswordIsIncorrect()
+    {
+        var setup = await CreateServiceAsync(isActive: true, passwordExpiryDate: DateTime.UtcNow.AddDays(30));
+        await using var connection = setup.Connection;
+        await using var context = setup.Context;
+        var originalHash = setup.User.PasswordHash;
+
+        var result = await setup.Service.ChangePasswordAsync(new ChangePasswordRequestDto
+        {
+            Email = setup.User.Email,
+            CurrentPassword = "WrongPass123",
+            NewPassword = "NewSecurePass456"
+        });
+
+        Assert.False(result);
+        Assert.Equal(originalHash, setup.User.PasswordHash);
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_PreventsReusingCurrentPassword()
+    {
+        var setup = await CreateServiceAsync(isActive: true, passwordExpiryDate: DateTime.UtcNow.AddDays(30));
+        await using var connection = setup.Connection;
+        await using var context = setup.Context;
+        var originalHash = setup.User.PasswordHash;
+        var originalExpiry = setup.User.PasswordExpiryDate;
+
+        var result = await setup.Service.ChangePasswordAsync(new ChangePasswordRequestDto
+        {
+            Email = setup.User.Email,
+            CurrentPassword = "CorrectPass123",
+            NewPassword = "CorrectPass123"
+        });
+
+        Assert.False(result);
+        Assert.Equal(originalHash, setup.User.PasswordHash);
+        Assert.Equal(originalExpiry, setup.User.PasswordExpiryDate);
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_ReturnsFalse_ForUnknownEmail()
+    {
+        var setup = await CreateServiceAsync(isActive: true, passwordExpiryDate: DateTime.UtcNow.AddDays(30));
+        await using var connection = setup.Connection;
+        await using var context = setup.Context;
+
+        var result = await setup.Service.ChangePasswordAsync(new ChangePasswordRequestDto
+        {
+            Email = "missing@example.com",
+            CurrentPassword = "CorrectPass123",
+            NewPassword = "NewSecurePass456"
+        });
+
+        Assert.False(result);
+    }
+
     private static async Task<(SqliteConnection Connection, AppDBContext Context, AuthService Service, User User)>
-        CreateServiceAsync(bool isActive, DateTime passwordExpiryDate)
+        CreateServiceAsync(
+            bool isActive,
+            DateTime passwordExpiryDate,
+            bool isAdmin = true,
+            bool systemUser = true)
     {
         var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -88,8 +215,8 @@ public class AuthServiceTests
             Name = "Test User",
             Email = "test@example.com",
             IsActive = isActive,
-            IsAdmin = true,
-            SystemUser = true,
+            IsAdmin = isAdmin,
+            SystemUser = systemUser,
             PasswordExpiryDate = passwordExpiryDate
         };
         user.PasswordHash = passwordHasher.HashPassword(user, "CorrectPass123");
