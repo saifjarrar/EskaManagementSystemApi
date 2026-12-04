@@ -28,6 +28,13 @@ public class UserService : IUserService
 
         ValidateRole(request.IsAdmin, request.SystemUser);
 
+        if (await _context.Users.AnyAsync(user =>
+            user.CompanyId == request.CompanyId && user.Name == name))
+        {
+            throw new InvalidOperationException(
+                "A user with this name already exists in the selected company.");
+        }
+
         if (await _context.Users.AnyAsync(user => user.Email == email))
         {
             throw new InvalidOperationException(
@@ -115,8 +122,18 @@ public class UserService : IUserService
         }
 
         var email = request.Email.Trim().ToLowerInvariant();
+        var name = request.Name.Trim();
 
         ValidateRole(request.IsAdmin, request.SystemUser);
+
+        if (await _context.Users.AnyAsync(existingUser =>
+            existingUser.Id != id &&
+            existingUser.CompanyId == request.CompanyId &&
+            existingUser.Name == name))
+        {
+            throw new InvalidOperationException(
+                "A user with this name already exists in the selected company.");
+        }
 
         if (await _context.Users.AnyAsync(existingUser =>
             existingUser.Id != id && existingUser.Email == email))
