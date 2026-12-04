@@ -26,9 +26,18 @@ public class GroupService : IGroupService
             throw new KeyNotFoundException("The selected company was not found.");
         }
 
+        var groupName = request.Name.Trim();
+        if (await _context.Groups.AnyAsync(group =>
+            group.CompanyId == request.CompanyId &&
+            group.Name == groupName))
+        {
+            throw new InvalidOperationException(
+                "A group with this name already exists in the selected company.");
+        }
+
         var group = new Group
         {
-            Name = request.Name.Trim(),
+            Name = groupName,
             Description = request.Description.Trim(),
             CompanyId = request.CompanyId,
             IsActive = true
@@ -100,7 +109,17 @@ public class GroupService : IGroupService
             throw new KeyNotFoundException("The selected company was not found.");
         }
 
-        group.Name = request.Name.Trim();
+        var groupName = request.Name.Trim();
+        if (await _context.Groups.AnyAsync(existingGroup =>
+            existingGroup.Id != id &&
+            existingGroup.CompanyId == request.CompanyId &&
+            existingGroup.Name == groupName))
+        {
+            throw new InvalidOperationException(
+                "A group with this name already exists in the selected company.");
+        }
+
+        group.Name = groupName;
         group.Description = request.Description.Trim();
         group.CompanyId = request.CompanyId;
         group.IsActive = request.IsActive;
