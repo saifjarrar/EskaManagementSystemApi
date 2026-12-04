@@ -19,9 +19,17 @@ public class CompanyService : ICompanyService
     public async Task<CompanyResponseDto> CreateCompanyAsync(
         CreateCompanyRequestDto request)
     {
+        var companyName = request.Name.Trim();
+        if (await _context.Companies.AnyAsync(company =>
+            company.Name == companyName))
+        {
+            throw new InvalidOperationException(
+                "A company with this name already exists.");
+        }
+
         var company = new Company
         {
-            Name = request.Name.Trim(),
+            Name = companyName,
             Email = request.Email?.Trim() ?? string.Empty,
             PhoneNumber = request.PhoneNumber?.Trim() ?? string.Empty,
             IsActive = true
@@ -77,7 +85,16 @@ public class CompanyService : ICompanyService
             return null;
         }
 
-        company.Name = request.Name.Trim();
+        var companyName = request.Name.Trim();
+        if (await _context.Companies.AnyAsync(existingCompany =>
+            existingCompany.Id != id &&
+            existingCompany.Name == companyName))
+        {
+            throw new InvalidOperationException(
+                "A company with this name already exists.");
+        }
+
+        company.Name = companyName;
         company.Email = request.Email?.Trim() ?? string.Empty;
         company.PhoneNumber = request.PhoneNumber?.Trim()
             ?? string.Empty;
