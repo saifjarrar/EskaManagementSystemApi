@@ -38,9 +38,15 @@ public class AuthService : IAuthService
         var user = await _context.Users
             .SingleOrDefaultAsync(user => user.Email == email);
 
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
             return null;
+        }
+
+        if (!user.IsActive)
+        {
+            throw new UnauthorizedAccessException(
+                "This account is inactive. Please contact your administrator.");
         }
 
         var passwordVerificationResult =
