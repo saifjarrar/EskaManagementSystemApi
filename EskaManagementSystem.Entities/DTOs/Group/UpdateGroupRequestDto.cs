@@ -13,6 +13,6 @@ public class UpdateGroupRequestDto
 
     public bool IsActive { get; set; }
 
-    [Required]
+    [Range(1, int.MaxValue)]
     public int CompanyId { get; set; }
 }
