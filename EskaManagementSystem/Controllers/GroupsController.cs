@@ -1,3 +1,5 @@
+
+using System.Security.Claims;
 using EskaManagementSystem.Entities.DTOs.Group;
 using EskaManagementSystem.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +9,7 @@ namespace EskaManagementSystem.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "ESKAOnly")]
+[Authorize]
 public class GroupsController : ControllerBase
 {
     private readonly IGroupService _groupService;
@@ -17,13 +19,44 @@ public class GroupsController : ControllerBase
         _groupService = groupService;
     }
 
+    private bool IsEska =>
+        User.IsInRole("ESKA");
+
+    private bool IsAdmin =>
+        User.IsInRole("Admin");
+
+    private int? GetAllowedCompanyId()
+    {
+        if (IsEska)
+            return null;
+
+        var companyIdClaim =
+            User.FindFirst("companyId")?.Value ??
+            User.FindFirst("CompanyId")?.Value;
+
+        if (int.TryParse(companyIdClaim, out var companyId))
+            return companyId;
+
+        return null;
+    }
+
+    private bool HasPermission()
+    {
+        return IsEska || (IsAdmin && GetAllowedCompanyId().HasValue);
+    }
+
     [HttpPost]
     public async Task<IActionResult> CreateGroup(
         CreateGroupRequestDto request)
     {
+        if (!HasPermission())
+            return Forbid();
+
         try
         {
-            var group = await _groupService.CreateGroupAsync(request);
+            var group = await _groupService.CreateGroupAsync(
+                request,
+                GetAllowedCompanyId());
 
             return CreatedAtAction(
                 nameof(GetGroupById),
@@ -45,9 +78,13 @@ public class GroupsController : ControllerBase
         [FromQuery] string? search,
         [FromQuery] int? companyId)
     {
+        if (!HasPermission())
+            return Forbid();
+
         var groups = await _groupService.GetGroupsAsync(
             search,
-            companyId);
+            companyId,
+            GetAllowedCompanyId());
 
         return Ok(groups);
     }
@@ -55,7 +92,12 @@ public class GroupsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetGroupById(int id)
     {
-        var group = await _groupService.GetGroupByIdAsync(id);
+        if (!HasPermission())
+            return Forbid();
+
+        var group = await _groupService.GetGroupByIdAsync(
+            id,
+            GetAllowedCompanyId());
 
         if (group is null)
         {
@@ -70,9 +112,15 @@ public class GroupsController : ControllerBase
         int id,
         UpdateGroupRequestDto request)
     {
+        if (!HasPermission())
+            return Forbid();
+
         try
         {
-            var group = await _groupService.UpdateGroupAsync(id, request);
+            var group = await _groupService.UpdateGroupAsync(
+                id,
+                request,
+                GetAllowedCompanyId());
 
             if (group is null)
             {
@@ -94,11 +142,20 @@ public class GroupsController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteGroup(int id)
     {
-        var deleted = await _groupService.DeleteGroupAsync(id);
+        if (!HasPermission())
+            return Forbid();
+
+        var companyId = GetAllowedCompanyId();
+
+        var deleted = await _groupService.DeleteGroupAsync(
+            id,
+            companyId);
 
         if (!deleted)
         {
-            var group = await _groupService.GetGroupByIdAsync(id);
+            var group = await _groupService.GetGroupByIdAsync(
+                id,
+                companyId);
 
             if (group is null)
             {
