@@ -263,7 +263,12 @@ public class AuthServiceTests
 
     private sealed class FakeJwtTokenService : IJwtTokenService
     {
-        public string GenerateToken(int userId, string email, string name, string role)
+        public string GenerateToken(
+            int userId,
+            string email,
+            string name,
+            string role,
+            int? companyId)
             => "test-token";
     }
 }
