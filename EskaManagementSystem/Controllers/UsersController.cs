@@ -35,6 +35,35 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
+    [HttpPut("me")]
+    [Authorize]
+    public async Task<IActionResult> UpdateMyProfile(
+        UpdateMyProfileRequestDto request)
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized(new { message = "Invalid user identity." });
+        }
+
+        try
+        {
+            var user = await _userService.UpdateMyProfileAsync(userId, request);
+
+            if (user is null)
+            {
+                return NotFound(new { message = "User not found." });
+            }
+
+            return Ok(user);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
+    }
+
     [HttpPost]
     [Authorize(Policy = "ESKAOrAdmin")]
     public async Task<IActionResult> CreateUser(CreateUserRequestDto request)
