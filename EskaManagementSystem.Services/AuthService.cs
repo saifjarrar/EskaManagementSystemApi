@@ -112,12 +112,11 @@ public class AuthService : IAuthService
     }
 
     public async Task<bool> ChangePasswordAsync(
+        int userId,
         ChangePasswordRequestDto request)
     {
-        var email = request.Email.Trim().ToLowerInvariant();
-
         var user = await _context.Users
-            .SingleOrDefaultAsync(user => user.Email == email);
+            .SingleOrDefaultAsync(user => user.Id == userId);
 
         if (user is null || !user.IsActive)
         {
