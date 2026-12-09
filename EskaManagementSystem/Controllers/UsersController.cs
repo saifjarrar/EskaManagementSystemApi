@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using EskaManagementSystem.Entities.DTOs.User;
 using EskaManagementSystem.Services.Interfaces;
@@ -17,7 +18,6 @@ public class UsersController : ControllerBase
         _userService = userService;
     }
 
-    // Every authenticated user can view their own profile.
     [HttpGet("me")]
     [Authorize]
     public async Task<IActionResult> GetMyProfile()
@@ -25,35 +25,30 @@ public class UsersController : ControllerBase
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (!int.TryParse(userIdValue, out var userId))
-        {
-            return Unauthorized(new
-            {
-                message = "Invalid user identity."
-            });
-        }
+            return Unauthorized(new { message = "Invalid user identity." });
 
         var user = await _userService.GetUserByIdAsync(userId);
 
         if (user is null)
-        {
-            return NotFound(new
-            {
-                message = "User not found."
-            });
-        }
+            return NotFound(new { message = "User not found." });
 
         return Ok(user);
     }
 
     [HttpPost]
     [Authorize(Policy = "ESKAOrAdmin")]
-    public async Task<IActionResult> CreateUser(
-        CreateUserRequestDto request)
+    public async Task<IActionResult> CreateUser(CreateUserRequestDto request)
     {
-        if (User.IsInRole("Admin") &&
-            (request.IsAdmin || !request.SystemUser))
+        if (User.IsInRole("Admin"))
         {
-            return Forbid();
+            if (!TryGetAdminCompanyId(out var companyId))
+                return Unauthorized();
+
+            if (request.IsAdmin || !request.SystemUser)
+                return Forbid();
+
+            // Admin can only create users in their own company.
+            request.CompanyId = companyId;
         }
 
         try
@@ -85,6 +80,15 @@ public class UsersController : ControllerBase
         [FromQuery] string? search,
         [FromQuery] int? companyId)
     {
+        if (User.IsInRole("Admin"))
+        {
+            if (!TryGetAdminCompanyId(out var adminCompanyId))
+                return Unauthorized();
+
+            // Ignore any companyId sent by the client.
+            companyId = adminCompanyId;
+        }
+
         var users = await _userService.GetUsersAsync(search, companyId);
 
         if (User.IsInRole("Admin"))
@@ -103,30 +107,59 @@ public class UsersController : ControllerBase
     {
         var user = await _userService.GetUserByIdAsync(id);
 
-        if (user is null ||
-            (User.IsInRole("Admin") &&
-             (user.IsAdmin || !user.SystemUser)))
-        {
+        if (user is null)
             return NotFound(new { message = "User not found." });
+
+        if (User.IsInRole("Admin"))
+        {
+            if (!TryGetAdminCompanyId(out var companyId))
+                return Unauthorized();
+
+            if (user.CompanyId != companyId ||
+                user.IsAdmin ||
+                !user.SystemUser)
+            {
+                return NotFound(new { message = "User not found." });
+            }
         }
 
         return Ok(user);
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Policy = "ESKAOnly")]
+    [Authorize(Policy = "ESKAOrAdmin")]
     public async Task<IActionResult> UpdateUser(
         int id,
         UpdateUserRequestDto request)
     {
+        if (User.IsInRole("Admin"))
+        {
+            if (!TryGetAdminCompanyId(out var companyId))
+                return Unauthorized();
+
+            if (request.IsAdmin || !request.SystemUser)
+                return Forbid();
+
+            var existingUser = await _userService.GetUserByIdAsync(id);
+
+            if (existingUser is null ||
+                existingUser.CompanyId != companyId ||
+                existingUser.IsAdmin ||
+                !existingUser.SystemUser)
+            {
+                return NotFound(new { message = "User not found." });
+            }
+
+            // Prevent moving the user to another company.
+            request.CompanyId = companyId;
+        }
+
         try
         {
             var user = await _userService.UpdateUserAsync(id, request);
 
             if (user is null)
-            {
                 return NotFound(new { message = "User not found." });
-            }
 
             return Ok(user);
         }
@@ -145,16 +178,37 @@ public class UsersController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Policy = "ESKAOnly")]
+    [Authorize(Policy = "ESKAOrAdmin")]
     public async Task<IActionResult> DeleteUser(int id)
     {
+        if (User.IsInRole("Admin"))
+        {
+            if (!TryGetAdminCompanyId(out var companyId))
+                return Unauthorized();
+
+            var existingUser = await _userService.GetUserByIdAsync(id);
+
+            if (existingUser is null ||
+                existingUser.CompanyId != companyId ||
+                existingUser.IsAdmin ||
+                !existingUser.SystemUser)
+            {
+                return NotFound(new { message = "User not found." });
+            }
+        }
+
         var deleted = await _userService.DeleteUserAsync(id);
 
         if (!deleted)
-        {
             return NotFound(new { message = "User not found." });
-        }
 
         return Ok(new { message = "User deleted successfully." });
+    }
+
+    private bool TryGetAdminCompanyId(out int companyId)
+    {
+        var companyIdValue = User.FindFirstValue("companyId");
+
+        return int.TryParse(companyIdValue, out companyId);
     }
 }
