@@ -1,4 +1,3 @@
-
 using EskaManagementSystem.Entities.Configurations;
 using EskaManagementSystem.Data;
 using EskaManagementSystem.Entities.DTOs.Auth;
@@ -33,7 +32,7 @@ public class AuthService : IAuthService
     public async Task<LoginResponseDto?> LoginAsync(
         LoginRequestDto request)
     {
-        var email = request.Email.Trim();
+        var email = request.Email.Trim().ToLowerInvariant();
 
         var user = await _context.Users
             .SingleOrDefaultAsync(user => user.Email == email);
@@ -95,11 +94,11 @@ public class AuthService : IAuthService
         }
 
         var token = _jwtTokenService.GenerateToken(
-    user.Id,
-    user.Email,
-    user.Name,
-    role,
-    user.CompanyId);
+            user.Id,
+            user.Email,
+            user.Name,
+            role,
+            user.CompanyId);
 
         return new LoginResponseDto
         {
@@ -115,7 +114,7 @@ public class AuthService : IAuthService
     public async Task<bool> ChangePasswordAsync(
         ChangePasswordRequestDto request)
     {
-        var email = request.Email.Trim();
+        var email = request.Email.Trim().ToLowerInvariant();
 
         var user = await _context.Users
             .SingleOrDefaultAsync(user => user.Email == email);
