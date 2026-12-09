@@ -53,6 +53,33 @@ public class PasswordResetServiceTests
     }
 
     [Fact]
+    public async Task PasswordReset_AcceptsEmailWithDifferentLetterCase()
+    {
+        await using var setup = await CreateContextAsync();
+        var user = CreateUser();
+        setup.Context.Users.Add(user);
+        await setup.Context.SaveChangesAsync();
+        var email = new FakeEmailService();
+        var service = CreateService(setup.Context, email);
+
+        await service.RequestPasswordResetAsync(new ForgotPasswordRequestDto
+        {
+            Email = "RESET@EXAMPLE.COM"
+        });
+
+        var code = ExtractCode(email.Body);
+        var result = await service.ResetPasswordAsync(new ResetPasswordRequestDto
+        {
+            Email = "RESET@EXAMPLE.COM",
+            Code = code,
+            NewPassword = "ResetSecure456",
+            ConfirmPassword = "ResetSecure456"
+        });
+
+        Assert.True(result);
+    }
+
+    [Fact]
     public async Task ResetPasswordAsync_IncrementsAttemptsForIncorrectCode()
     {
         await using var setup = await CreateContextAsync();
