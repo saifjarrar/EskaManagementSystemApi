@@ -159,9 +159,8 @@ public class AuthServiceTests
         var oldHash = setup.User.PasswordHash;
         var beforeChange = DateTime.UtcNow;
 
-        var result = await setup.Service.ChangePasswordAsync(new ChangePasswordRequestDto
+        var result = await setup.Service.ChangePasswordAsync(setup.User.Id, new ChangePasswordRequestDto
         {
-            Email = setup.User.Email,
             CurrentPassword = "CorrectPass123",
             NewPassword = "NewSecurePass456"
         });
@@ -187,9 +186,8 @@ public class AuthServiceTests
         await using var context = setup.Context;
         var originalHash = setup.User.PasswordHash;
 
-        var result = await setup.Service.ChangePasswordAsync(new ChangePasswordRequestDto
+        var result = await setup.Service.ChangePasswordAsync(setup.User.Id, new ChangePasswordRequestDto
         {
-            Email = setup.User.Email,
             CurrentPassword = "WrongPass123",
             NewPassword = "NewSecurePass456"
         });
@@ -207,9 +205,8 @@ public class AuthServiceTests
         var originalHash = setup.User.PasswordHash;
         var originalExpiry = setup.User.PasswordExpiryDate;
 
-        var result = await setup.Service.ChangePasswordAsync(new ChangePasswordRequestDto
+        var result = await setup.Service.ChangePasswordAsync(setup.User.Id, new ChangePasswordRequestDto
         {
-            Email = setup.User.Email,
             CurrentPassword = "CorrectPass123",
             NewPassword = "CorrectPass123"
         });
@@ -220,15 +217,14 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task ChangePasswordAsync_ReturnsFalse_ForUnknownEmail()
+    public async Task ChangePasswordAsync_ReturnsFalse_ForUnknownUserId()
     {
         var setup = await CreateServiceAsync(isActive: true, passwordExpiryDate: DateTime.UtcNow.AddDays(30));
         await using var connection = setup.Connection;
         await using var context = setup.Context;
 
-        var result = await setup.Service.ChangePasswordAsync(new ChangePasswordRequestDto
+        var result = await setup.Service.ChangePasswordAsync(-1, new ChangePasswordRequestDto
         {
-            Email = "missing@example.com",
             CurrentPassword = "CorrectPass123",
             NewPassword = "NewSecurePass456"
         });
