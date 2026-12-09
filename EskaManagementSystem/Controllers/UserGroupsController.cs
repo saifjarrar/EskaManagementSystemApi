@@ -7,7 +7,7 @@ namespace EskaManagementSystem.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "ESKAOnly")]
+[Authorize]
 public class UserGroupsController : ControllerBase
 {
     private readonly IUserGroupService _userGroupService;
@@ -17,10 +17,42 @@ public class UserGroupsController : ControllerBase
         _userGroupService = userGroupService;
     }
 
+    private bool IsEska => User.IsInRole("ESKA");
+
+    private bool IsAdmin => User.IsInRole("Admin");
+
+    private int? GetAllowedCompanyId()
+    {
+        if (IsEska)
+        {
+            return null;
+        }
+
+        var companyIdClaim =
+            User.FindFirst("companyId")?.Value ??
+            User.FindFirst("CompanyId")?.Value;
+
+        return int.TryParse(companyIdClaim, out var companyId)
+            ? companyId
+            : null;
+    }
+
+    private bool HasPermission()
+    {
+        return IsEska || (IsAdmin && GetAllowedCompanyId().HasValue);
+    }
+
     [HttpGet("{userId:int}")]
     public async Task<IActionResult> GetUserGroups(int userId)
     {
-        var result = await _userGroupService.GetUserGroupsAsync(userId);
+        if (!HasPermission())
+        {
+            return Forbid();
+        }
+
+        var result = await _userGroupService.GetUserGroupsAsync(
+            userId,
+            GetAllowedCompanyId());
 
         if (result is null)
         {
@@ -35,11 +67,17 @@ public class UserGroupsController : ControllerBase
         int userId,
         AssignUserGroupsRequestDto request)
     {
+        if (!HasPermission())
+        {
+            return Forbid();
+        }
+
         try
         {
             var result = await _userGroupService.AssignUserGroupsAsync(
                 userId,
-                request);
+                request,
+                GetAllowedCompanyId());
 
             if (result is null)
             {
