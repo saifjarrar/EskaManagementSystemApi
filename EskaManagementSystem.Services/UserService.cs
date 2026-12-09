@@ -1,3 +1,4 @@
+
 using EskaManagementSystem.Data;
 using EskaManagementSystem.Entities.DTOs.User;
 using EskaManagementSystem.Models;
@@ -21,8 +22,21 @@ public class UserService : IUserService
     }
 
     public async Task<UserResponseDto> CreateUserAsync(
-        CreateUserRequestDto request)
+        CreateUserRequestDto request,
+        int? allowedCompanyId = null)
     {
+        // Admin can only create Normal users inside their own company.
+        if (allowedCompanyId.HasValue)
+        {
+            if (request.IsAdmin || !request.SystemUser)
+            {
+                throw new UnauthorizedAccessException(
+                    "Admins can only create Normal users.");
+            }
+
+            request.CompanyId = allowedCompanyId.Value;
+        }
+
         var email = request.Email.Trim().ToLowerInvariant();
         var name = request.Name.Trim();
 
@@ -70,7 +84,8 @@ public class UserService : IUserService
 
     public async Task<List<UserResponseDto>> GetUsersAsync(
         string? search,
-        int? companyId)
+        int? companyId,
+        int? allowedCompanyId = null)
     {
         var query = _context.Users
             .AsNoTracking()
@@ -86,10 +101,19 @@ public class UserService : IUserService
                 user.Email.Contains(searchTerm));
         }
 
-        if (companyId.HasValue)
+        // The allowed company always overrides the requested company.
+        var effectiveCompanyId = allowedCompanyId ?? companyId;
+
+        if (effectiveCompanyId.HasValue)
         {
             query = query.Where(user =>
-                user.CompanyId == companyId.Value);
+                user.CompanyId == effectiveCompanyId.Value);
+        }
+
+        if (allowedCompanyId.HasValue)
+        {
+            query = query.Where(user =>
+                !user.IsAdmin && user.SystemUser);
         }
 
         var users = await query
@@ -99,22 +123,54 @@ public class UserService : IUserService
         return users.Select(MapToResponse).ToList();
     }
 
-    public async Task<UserResponseDto?> GetUserByIdAsync(int id)
+    public async Task<UserResponseDto?> GetUserByIdAsync(
+        int id,
+        int? allowedCompanyId = null)
     {
-        var user = await _context.Users
+        var query = _context.Users
             .AsNoTracking()
             .Include(user => user.Company)
-            .FirstOrDefaultAsync(user => user.Id == id);
+            .Where(user => user.Id == id);
+
+        if (allowedCompanyId.HasValue)
+        {
+            query = query.Where(user =>
+                user.CompanyId == allowedCompanyId.Value &&
+                !user.IsAdmin &&
+                user.SystemUser);
+        }
+
+        var user = await query.FirstOrDefaultAsync();
 
         return user is null ? null : MapToResponse(user);
     }
 
     public async Task<UserResponseDto?> UpdateUserAsync(
         int id,
-        UpdateUserRequestDto request)
+        UpdateUserRequestDto request,
+        int? allowedCompanyId = null)
     {
-        var user = await _context.Users
-            .FirstOrDefaultAsync(user => user.Id == id);
+        var query = _context.Users
+            .Where(user => user.Id == id);
+
+        if (allowedCompanyId.HasValue)
+        {
+            query = query.Where(user =>
+                user.CompanyId == allowedCompanyId.Value &&
+                !user.IsAdmin &&
+                user.SystemUser);
+
+            if (request.IsAdmin || !request.SystemUser)
+            {
+                throw new UnauthorizedAccessException(
+                    "Admins can only update Normal users.");
+            }
+
+            // Prevent moving a user to another company.
+            request.CompanyId = allowedCompanyId.Value;
+        }
+
+        var user = await query.FirstOrDefaultAsync();
 
         if (user is null)
         {
@@ -147,7 +203,7 @@ public class UserService : IUserService
             request.IsAdmin,
             request.SystemUser);
 
-        user.Name = request.Name.Trim();
+        user.Name = name;
         user.Email = email;
         user.PhoneNumber = request.PhoneNumber?.Trim();
         user.IsActive = request.IsActive;
@@ -160,10 +216,22 @@ public class UserService : IUserService
         return await GetRequiredUserResponseAsync(user.Id);
     }
 
-    public async Task<bool> DeleteUserAsync(int id)
+    public async Task<bool> DeleteUserAsync(
+        int id,
+        int? allowedCompanyId = null)
     {
-        var user = await _context.Users
-            .FirstOrDefaultAsync(user => user.Id == id);
+        var query = _context.Users
+            .Where(user => user.Id == id);
+
+        if (allowedCompanyId.HasValue)
+        {
+            query = query.Where(user =>
+                user.CompanyId == allowedCompanyId.Value &&
+                !user.IsAdmin &&
+                user.SystemUser);
+        }
+
+        var user = await query.FirstOrDefaultAsync();
 
         if (user is null)
         {
