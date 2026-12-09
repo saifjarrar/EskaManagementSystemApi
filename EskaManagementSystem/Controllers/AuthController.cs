@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using EskaManagementSystem.Entities.DTOs.Auth;
 using EskaManagementSystem.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EskaManagementSystem.Entities.DTOs.Password;
 
@@ -47,10 +49,21 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("change-password")]
+    [Authorize]
     public async Task<IActionResult> ChangePassword(
         ChangePasswordRequestDto request)
     {
-        var result = await _authService.ChangePasswordAsync(request);
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized(new
+            {
+                message = "Invalid user identity."
+            });
+        }
+
+        var result = await _authService.ChangePasswordAsync(userId, request);
 
         if (!result)
         {
