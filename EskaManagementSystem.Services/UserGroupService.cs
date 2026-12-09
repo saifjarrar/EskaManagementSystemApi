@@ -14,34 +14,53 @@ public class UserGroupService : IUserGroupService
         _context = context;
     }
 
-    public async Task<UserGroupsResponseDto?> GetUserGroupsAsync(int userId)
+    public async Task<UserGroupsResponseDto?> GetUserGroupsAsync(
+        int userId,
+        int? allowedCompanyId = null)
     {
-        var user = await _context.Users
+        var query = _context.Users
             .AsNoTracking()
             .Include(user => user.Company)
             .Include(user => user.UserGroups)
                 .ThenInclude(userGroup => userGroup.Group)
                     .ThenInclude(group => group.Company)
-            .FirstOrDefaultAsync(user => user.Id == userId);
+            .Where(user => user.Id == userId);
+
+        if (allowedCompanyId.HasValue)
+        {
+            query = query.Where(user =>
+                user.CompanyId == allowedCompanyId.Value);
+        }
+
+        var user = await query.FirstOrDefaultAsync();
 
         return user is null ? null : MapResponse(user);
     }
 
     public async Task<UserGroupsResponseDto?> AssignUserGroupsAsync(
         int userId,
-        AssignUserGroupsRequestDto request)
+        AssignUserGroupsRequestDto request,
+        int? allowedCompanyId = null)
     {
-        var user = await _context.Users
+        var userQuery = _context.Users
             .Include(user => user.Company)
             .Include(user => user.UserGroups)
-            .FirstOrDefaultAsync(user => user.Id == userId);
+            .Where(user => user.Id == userId);
+
+        if (allowedCompanyId.HasValue)
+        {
+            userQuery = userQuery.Where(user =>
+                user.CompanyId == allowedCompanyId.Value);
+        }
+
+        var user = await userQuery.FirstOrDefaultAsync();
 
         if (user is null)
         {
             return null;
         }
 
-        if (user.CompanyId is null)
+        if (!user.CompanyId.HasValue)
         {
             throw new InvalidOperationException(
                 "This user is not assigned to a company and cannot be assigned to company groups.");
@@ -49,10 +68,19 @@ public class UserGroupService : IUserGroupService
 
         var groupIds = request.GroupIds.Distinct().ToList();
 
-        var groups = await _context.Groups
+        var groupsQuery = _context.Groups
             .Include(group => group.Company)
-            .Where(group => groupIds.Contains(group.Id))
-            .ToListAsync();
+            .Where(group => groupIds.Contains(group.Id));
+
+        // A company admin must not be able to distinguish groups belonging
+        // to another company from groups that do not exist.
+        if (allowedCompanyId.HasValue)
+        {
+            groupsQuery = groupsQuery.Where(group =>
+                group.CompanyId == allowedCompanyId.Value);
+        }
+
+        var groups = await groupsQuery.ToListAsync();
 
         if (groups.Count != groupIds.Count)
         {
@@ -61,7 +89,7 @@ public class UserGroupService : IUserGroupService
                 $"The following group IDs were not found: {string.Join(", ", missingIds)}.");
         }
 
-        if (groups.Any(group => group.CompanyId != user.CompanyId))
+        if (groups.Any(group => group.CompanyId != user.CompanyId.Value))
         {
             throw new InvalidOperationException(
                 "A user can only be assigned to groups that belong to the same company.");
@@ -74,18 +102,12 @@ public class UserGroupService : IUserGroupService
             user.UserGroups.Add(new Models.UserGroup
             {
                 UserId = user.Id,
-                GroupId = group.Id
+                GroupId = group.Id,
+                Group = group
             });
         }
 
         await _context.SaveChangesAsync();
-
-        user.UserGroups = groups.Select(group => new Models.UserGroup
-        {
-            UserId = user.Id,
-            GroupId = group.Id,
-            Group = group
-        }).ToList();
 
         return MapResponse(user);
     }
