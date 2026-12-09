@@ -1,3 +1,4 @@
+
 using EskaManagementSystem.Data;
 using EskaManagementSystem.Entities.DTOs.Group;
 using EskaManagementSystem.Models;
@@ -16,19 +17,30 @@ public class GroupService : IGroupService
     }
 
     public async Task<GroupResponseDto> CreateGroupAsync(
-        CreateGroupRequestDto request)
+        CreateGroupRequestDto request,
+        int? allowedCompanyId = null)
     {
+        var companyId = allowedCompanyId ?? request.CompanyId;
+
+        if (allowedCompanyId.HasValue &&
+            request.CompanyId != allowedCompanyId.Value)
+        {
+            request.CompanyId = allowedCompanyId.Value;
+        }
+
         var companyExists = await _context.Companies
-            .AnyAsync(company => company.Id == request.CompanyId);
+            .AnyAsync(company => company.Id == companyId);
 
         if (!companyExists)
         {
-            throw new KeyNotFoundException("The selected company was not found.");
+            throw new KeyNotFoundException(
+                "The selected company was not found.");
         }
 
         var groupName = request.Name.Trim();
+
         if (await _context.Groups.AnyAsync(group =>
-            group.CompanyId == request.CompanyId &&
+            group.CompanyId == companyId &&
             group.Name == groupName))
         {
             throw new InvalidOperationException(
@@ -39,7 +51,7 @@ public class GroupService : IGroupService
         {
             Name = groupName,
             Description = request.Description.Trim(),
-            CompanyId = request.CompanyId,
+            CompanyId = companyId,
             IsActive = true
         };
 
@@ -51,8 +63,11 @@ public class GroupService : IGroupService
 
     public async Task<List<GroupResponseDto>> GetGroupsAsync(
         string? search,
-        int? companyId)
+        int? companyId,
+        int? allowedCompanyId = null)
     {
+        var effectiveCompanyId = allowedCompanyId ?? companyId;
+
         var query = _context.Groups
             .AsNoTracking()
             .Include(group => group.Company)
@@ -66,10 +81,10 @@ public class GroupService : IGroupService
                 group.Name.Contains(searchTerm));
         }
 
-        if (companyId.HasValue)
+        if (effectiveCompanyId.HasValue)
         {
             query = query.Where(group =>
-                group.CompanyId == companyId.Value);
+                group.CompanyId == effectiveCompanyId.Value);
         }
 
         var groups = await query
@@ -79,22 +94,43 @@ public class GroupService : IGroupService
         return groups.Select(MapToResponse).ToList();
     }
 
-    public async Task<GroupResponseDto?> GetGroupByIdAsync(int id)
+    public async Task<GroupResponseDto?> GetGroupByIdAsync(
+        int id,
+        int? allowedCompanyId = null)
     {
-        var group = await _context.Groups
+        var query = _context.Groups
             .AsNoTracking()
             .Include(group => group.Company)
-            .FirstOrDefaultAsync(group => group.Id == id);
+            .Where(group => group.Id == id);
+
+        if (allowedCompanyId.HasValue)
+        {
+            query = query.Where(group =>
+                group.CompanyId == allowedCompanyId.Value);
+        }
+
+        var group = await query.FirstOrDefaultAsync();
 
         return group is null ? null : MapToResponse(group);
     }
 
     public async Task<GroupResponseDto?> UpdateGroupAsync(
         int id,
-        UpdateGroupRequestDto request)
+        UpdateGroupRequestDto request,
+        int? allowedCompanyId = null)
     {
-        var group = await _context.Groups
-            .FirstOrDefaultAsync(group => group.Id == id);
+        var groupQuery = _context.Groups
+            .Where(group => group.Id == id);
+
+        if (allowedCompanyId.HasValue)
+        {
+            groupQuery = groupQuery.Where(group =>
+                group.CompanyId == allowedCompanyId.Value);
+
+            request.CompanyId = allowedCompanyId.Value;
+        }
+
+        var group = await groupQuery.FirstOrDefaultAsync();
 
         if (group is null)
         {
@@ -106,10 +142,12 @@ public class GroupService : IGroupService
 
         if (!companyExists)
         {
-            throw new KeyNotFoundException("The selected company was not found.");
+            throw new KeyNotFoundException(
+                "The selected company was not found.");
         }
 
         var groupName = request.Name.Trim();
+
         if (await _context.Groups.AnyAsync(existingGroup =>
             existingGroup.Id != id &&
             existingGroup.CompanyId == request.CompanyId &&
@@ -129,10 +167,20 @@ public class GroupService : IGroupService
         return await GetRequiredGroupResponseAsync(group.Id);
     }
 
-    public async Task<bool> DeleteGroupAsync(int id)
+    public async Task<bool> DeleteGroupAsync(
+        int id,
+        int? allowedCompanyId = null)
     {
-        var group = await _context.Groups
-            .FirstOrDefaultAsync(group => group.Id == id);
+        var query = _context.Groups
+            .Where(group => group.Id == id);
+
+        if (allowedCompanyId.HasValue)
+        {
+            query = query.Where(group =>
+                group.CompanyId == allowedCompanyId.Value);
+        }
+
+        var group = await query.FirstOrDefaultAsync();
 
         if (group is null)
         {
