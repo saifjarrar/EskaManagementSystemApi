@@ -18,6 +18,10 @@ public interface IUserService
         int id,
         int? allowedCompanyId = null);
 
+    Task<UserResponseDto?> UpdateMyProfileAsync(
+        int userId,
+        UpdateMyProfileRequestDto request);
+
     Task<UserResponseDto?> UpdateUserAsync(
         int id,
         UpdateUserRequestDto request,
