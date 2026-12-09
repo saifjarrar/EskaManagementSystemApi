@@ -1,3 +1,4 @@
+
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -21,7 +22,8 @@ public class JwtTokenService : IJwtTokenService
         int userId,
         string email,
         string name,
-        string role)
+        string role,
+        int? companyId)
     {
         var claims = new List<Claim>
         {
@@ -30,6 +32,13 @@ public class JwtTokenService : IJwtTokenService
             new(ClaimTypes.Name, name),
             new(ClaimTypes.Role, role)
         };
+
+        if (companyId.HasValue)
+        {
+            claims.Add(new Claim(
+                "companyId",
+                companyId.Value.ToString()));
+        }
 
         var key = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(_jwtSettings.SecretKey));
