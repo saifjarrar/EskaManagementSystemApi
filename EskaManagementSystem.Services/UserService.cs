@@ -145,6 +145,37 @@ public class UserService : IUserService
         return user is null ? null : MapToResponse(user);
     }
 
+    public async Task<UserResponseDto?> UpdateMyProfileAsync(
+        int userId,
+        UpdateMyProfileRequestDto request)
+    {
+        var user = await _context.Users
+            .FirstOrDefaultAsync(existingUser => existingUser.Id == userId);
+
+        if (user is null)
+        {
+            return null;
+        }
+
+        var name = request.Name.Trim();
+
+        if (await _context.Users.AnyAsync(existingUser =>
+            existingUser.Id != userId &&
+            existingUser.CompanyId == user.CompanyId &&
+            existingUser.Name == name))
+        {
+            throw new InvalidOperationException(
+                "A user with this name already exists in the selected company.");
+        }
+
+        user.Name = name;
+        user.PhoneNumber = request.PhoneNumber?.Trim();
+
+        await _context.SaveChangesAsync();
+
+        return await GetRequiredUserResponseAsync(userId);
+    }
+
     public async Task<UserResponseDto?> UpdateUserAsync(
         int id,
         UpdateUserRequestDto request,
