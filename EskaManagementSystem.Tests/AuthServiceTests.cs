@@ -36,6 +36,23 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task LoginAsync_AcceptsEmailWithDifferentLetterCase()
+    {
+        var setup = await CreateServiceAsync(isActive: true, passwordExpiryDate: DateTime.UtcNow.AddDays(30));
+        await using var connection = setup.Connection;
+        await using var context = setup.Context;
+
+        var result = await setup.Service.LoginAsync(new LoginRequestDto
+        {
+            Email = "TEST@EXAMPLE.COM",
+            Password = "CorrectPass123"
+        });
+
+        Assert.NotNull(result);
+        Assert.Equal("test-token", result.Token);
+    }
+
+    [Fact]
     public async Task LoginAsync_RequiresPasswordChange_WhenPasswordHasExpired()
     {
         var setup = await CreateServiceAsync(isActive: true, passwordExpiryDate: DateTime.UtcNow.AddDays(-1));
