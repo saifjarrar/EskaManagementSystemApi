@@ -49,7 +49,7 @@ public sealed class PasswordResetService : IPasswordResetService
 
     public async Task RequestPasswordResetAsync(ForgotPasswordRequestDto request)
     {
-        var email = request.Email.Trim();
+        var email = request.Email.Trim().ToLowerInvariant();
         var user = await _context.Users
             .SingleOrDefaultAsync(x => x.Email == email && x.IsActive);
 
@@ -137,7 +137,7 @@ public sealed class PasswordResetService : IPasswordResetService
 
     public async Task<bool> ResetPasswordAsync(ResetPasswordRequestDto request)
     {
-        var email = request.Email.Trim();
+        var email = request.Email.Trim().ToLowerInvariant();
         var user = await _context.Users
             .SingleOrDefaultAsync(x => x.Email == email && x.IsActive);
 
