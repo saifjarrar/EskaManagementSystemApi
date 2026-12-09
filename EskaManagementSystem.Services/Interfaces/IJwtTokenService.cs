@@ -7,5 +7,6 @@ public interface IJwtTokenService
         int userId,
         string email,
         string name,
-        string role);
+        string role,
+        int? companyId);
 }
