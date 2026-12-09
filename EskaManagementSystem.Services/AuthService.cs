@@ -95,10 +95,11 @@ public class AuthService : IAuthService
         }
 
         var token = _jwtTokenService.GenerateToken(
-            user.Id,
-            user.Email,
-            user.Name,
-            role);
+    user.Id,
+    user.Email,
+    user.Name,
+    role,
+    user.CompanyId);
 
         return new LoginResponseDto
         {
