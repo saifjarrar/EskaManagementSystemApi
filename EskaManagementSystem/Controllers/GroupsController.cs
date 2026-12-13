@@ -107,6 +107,22 @@ public class GroupsController : ControllerBase
         return Ok(group);
     }
 
+    [HttpGet("{id:int}/members")]
+    public async Task<IActionResult> GetGroupMembers(int id)
+    {
+        if (!HasPermission())
+            return Forbid();
+
+        var companyId = GetAllowedCompanyId();
+        var group = await _groupService.GetGroupByIdAsync(id, companyId);
+
+        if (group is null)
+            return NotFound(new { message = "Group not found." });
+
+        var members = await _groupService.GetGroupMembersAsync(id, companyId);
+        return Ok(members);
+    }
+
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateGroup(
         int id,
