@@ -14,6 +14,10 @@ public interface IGroupService
         int? companyId,
         int? allowedCompanyId = null);
 
+    Task<List<GroupMemberDto>> GetGroupMembersAsync(
+        int id,
+        int? allowedCompanyId = null);
+
     Task<GroupResponseDto?> GetGroupByIdAsync(
         int id,
         int? allowedCompanyId = null);
