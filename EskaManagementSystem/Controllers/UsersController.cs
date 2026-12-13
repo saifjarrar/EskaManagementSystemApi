@@ -233,7 +233,8 @@ public class UsersController : ControllerBase
 
     private bool TryGetAdminCompanyId(out int companyId)
     {
-        var companyIdValue = User.FindFirstValue("companyId");
+        var companyIdValue = User.FindFirstValue("companyId") ??
+            User.FindFirstValue("CompanyId");
 
         return int.TryParse(companyIdValue, out companyId);
     }
