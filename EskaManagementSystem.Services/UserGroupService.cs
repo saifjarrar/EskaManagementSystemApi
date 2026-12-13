@@ -29,7 +29,9 @@ public class UserGroupService : IUserGroupService
         if (allowedCompanyId.HasValue)
         {
             query = query.Where(user =>
-                user.CompanyId == allowedCompanyId.Value);
+                user.CompanyId == allowedCompanyId.Value &&
+                !user.IsAdmin &&
+                user.SystemUser);
         }
 
         var user = await query.FirstOrDefaultAsync();
@@ -50,7 +52,9 @@ public class UserGroupService : IUserGroupService
         if (allowedCompanyId.HasValue)
         {
             userQuery = userQuery.Where(user =>
-                user.CompanyId == allowedCompanyId.Value);
+                user.CompanyId == allowedCompanyId.Value &&
+                !user.IsAdmin &&
+                user.SystemUser);
         }
 
         var user = await userQuery.FirstOrDefaultAsync();
@@ -67,6 +71,12 @@ public class UserGroupService : IUserGroupService
         }
 
         var groupIds = request.GroupIds.Distinct().ToList();
+
+        if (groupIds.Count > 0 && (user.IsAdmin || !user.SystemUser))
+        {
+            throw new InvalidOperationException(
+                "Only normal users can be assigned to groups.");
+        }
 
         var groupsQuery = _context.Groups
             .Include(group => group.Company)
