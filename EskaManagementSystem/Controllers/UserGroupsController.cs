@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using EskaManagementSystem.Entities.DTOs.UserGroup;
 using EskaManagementSystem.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -40,6 +41,20 @@ public class UserGroupsController : ControllerBase
     private bool HasPermission()
     {
         return IsEska || (IsAdmin && GetAllowedCompanyId().HasValue);
+    }
+
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMyGroups()
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdValue, out var userId))
+            return Unauthorized(new { message = "Invalid user identity." });
+
+        var result = await _userGroupService.GetUserGroupsAsync(userId);
+        if (result is null)
+            return NotFound(new { message = "User not found." });
+
+        return Ok(result);
     }
 
     [HttpGet("{userId:int}")]
