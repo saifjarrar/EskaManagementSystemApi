@@ -94,6 +94,39 @@ public class GroupService : IGroupService
         return groups.Select(MapToResponse).ToList();
     }
 
+    public async Task<List<GroupMemberDto>> GetGroupMembersAsync(
+        int id,
+        int? allowedCompanyId = null)
+    {
+        var groupQuery = _context.Groups
+            .AsNoTracking()
+            .Where(group => group.Id == id);
+
+        if (allowedCompanyId.HasValue)
+        {
+            groupQuery = groupQuery.Where(group =>
+                group.CompanyId == allowedCompanyId.Value);
+        }
+
+        if (!await groupQuery.AnyAsync())
+        {
+            return new List<GroupMemberDto>();
+        }
+
+        return await _context.UserGroups
+            .AsNoTracking()
+            .Where(userGroup => userGroup.GroupId == id)
+            .OrderBy(userGroup => userGroup.User.Name)
+            .Select(userGroup => new GroupMemberDto
+            {
+                UserId = userGroup.User.Id,
+                UserName = userGroup.User.Name,
+                Email = userGroup.User.Email,
+                IsActive = userGroup.User.IsActive
+            })
+            .ToListAsync();
+    }
+
     public async Task<GroupResponseDto?> GetGroupByIdAsync(
         int id,
         int? allowedCompanyId = null)
