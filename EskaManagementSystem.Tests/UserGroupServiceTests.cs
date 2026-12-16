@@ -85,16 +85,57 @@ public class UserGroupServiceTests
     }
 
     [Fact]
-    public async Task AssignUserGroupsAsync_RejectsUserWithoutCompany()
+    public async Task AssignUserGroupsAsync_RejectsInactiveGroups()
     {
         await using var setup = await CreateContextAsync();
-        var user = CreateUser(null);
-        setup.Context.Users.Add(user);
+        var company = new Company { Name = "Acme" };
+        setup.Context.Companies.Add(company);
+        await setup.Context.SaveChangesAsync();
+        var user = CreateUser(company.Id);
+        var inactiveGroup = new Group
+        {
+            Name = "Archived",
+            CompanyId = company.Id,
+            IsActive = false
+        };
+        setup.Context.AddRange(user, inactiveGroup);
         await setup.Context.SaveChangesAsync();
         var service = new UserGroupService(setup.Context);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.AssignUserGroupsAsync(
-            user.Id, new AssignUserGroupsRequestDto { GroupIds = [] }));
+            user.Id, new AssignUserGroupsRequestDto { GroupIds = [inactiveGroup.Id] }));
+
+        Assert.Empty(await setup.Context.UserGroups.ToListAsync());
+    }
+
+    [Fact]
+    public async Task AssignUserGroupsAsync_AllowsClearingMembershipsForUserWithoutCompany()
+    {
+        await using var setup = await CreateContextAsync();
+        var company = new Company { Name = "Acme" };
+        setup.Context.Companies.Add(company);
+        await setup.Context.SaveChangesAsync();
+
+        var user = CreateUser(null);
+        user.IsAdmin = true;
+        user.SystemUser = false;
+        var group = new Group { Name = "Legacy", CompanyId = company.Id };
+        setup.Context.AddRange(user, group);
+        await setup.Context.SaveChangesAsync();
+        setup.Context.UserGroups.Add(new UserGroup
+        {
+            UserId = user.Id,
+            GroupId = group.Id
+        });
+        await setup.Context.SaveChangesAsync();
+
+        var service = new UserGroupService(setup.Context);
+        var result = await service.AssignUserGroupsAsync(
+            user.Id, new AssignUserGroupsRequestDto { GroupIds = [] });
+
+        Assert.NotNull(result);
+        Assert.Empty(result.Groups);
+        Assert.Empty(await setup.Context.UserGroups.ToListAsync());
     }
 
     private static User CreateUser(int? companyId)
