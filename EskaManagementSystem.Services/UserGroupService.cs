@@ -64,18 +64,18 @@ public class UserGroupService : IUserGroupService
             return null;
         }
 
-        if (!user.CompanyId.HasValue)
-        {
-            throw new InvalidOperationException(
-                "This user is not assigned to a company and cannot be assigned to company groups.");
-        }
-
         var groupIds = request.GroupIds.Distinct().ToList();
 
         if (groupIds.Count > 0 && (user.IsAdmin || !user.SystemUser))
         {
             throw new InvalidOperationException(
                 "Only normal users can be assigned to groups.");
+        }
+
+        if (groupIds.Count > 0 && !user.CompanyId.HasValue)
+        {
+            throw new InvalidOperationException(
+                "This user is not assigned to a company and cannot be assigned to company groups.");
         }
 
         var groupsQuery = _context.Groups
@@ -99,13 +99,20 @@ public class UserGroupService : IUserGroupService
                 $"The following group IDs were not found: {string.Join(", ", missingIds)}.");
         }
 
-        if (groups.Any(group => group.CompanyId != user.CompanyId.Value))
+        if (groups.Any(group => !group.IsActive))
+        {
+            throw new InvalidOperationException(
+                "Only active groups can be assigned to users.");
+        }
+
+        if (groups.Any(group => group.CompanyId != user.CompanyId!.Value))
         {
             throw new InvalidOperationException(
                 "A user can only be assigned to groups that belong to the same company.");
         }
 
         _context.UserGroups.RemoveRange(user.UserGroups);
+        user.UserGroups.Clear();
 
         foreach (var group in groups)
         {
