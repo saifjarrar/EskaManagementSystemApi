@@ -112,6 +112,7 @@ public class UserGroupService : IUserGroupService
         }
 
         _context.UserGroups.RemoveRange(user.UserGroups);
+        user.UserGroups.Clear();
 
         foreach (var group in groups)
         {
